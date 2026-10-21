@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-21",
+  "notebook_code_cells": 20,
+  "execution_errors": 0,
+  "seconds": 24.15,
+  "approved_notebook_working_bytes_preserved": true,
+  "approved_notebook_git_blob_preserved": true,
+  "query_cli": "19730 saved Xi\u2019an checkpoint-8 forecasts, 3198 selected at probability >=0.8",
+  "environment": "Existing project library versions supplied to isolated kernel; fresh pip installation not attempted",
+  "no_new_model_training": true
+}
