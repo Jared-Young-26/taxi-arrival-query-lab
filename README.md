@@ -11,6 +11,8 @@ Given the GPS path observed so far, a supplied destination and matching historic
 3. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
 4. [Implementation roadmap](docs/ROADMAP.md), [team workflow](CONTRIBUTING.md), and [data guide](data/README.md).
 
+The [repository status note](docs/REPOSITORY_STATUS.md) maps historical handoff instructions to this repo's current layout. Use this README and the setup guide for installation.
+
 GitHub repository: https://github.com/Jared-Young-26/taxi-arrival-query-lab
 
 ## Get running — Python 3.12

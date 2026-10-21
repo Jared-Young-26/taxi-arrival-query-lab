@@ -31,14 +31,18 @@ def main():
     indices = keys.get_indexer(pd.MultiIndex.from_arrays([selected.trip_id,selected.elapsed_min]))
     if (indices < 0).any():
         raise ValueError('Evidence forecast/atom identities do not agree.')
+    # Materialize each compressed array once, not once per journey.
+    times = atoms['times']
+    masses = atoms['probabilities']
+    atoms.close()
     store = ArrivalStore()
     deadline = 13-args.checkpoint
     version = f'prefix-63810-checkpoint{args.checkpoint}'
     for row,index in zip(selected.itertuples(),indices):
         store.replace(trip_id=row.trip_id,city=row.city,version=version,
             checkpoint_min=args.checkpoint,
-            distribution=ArrivalDistribution(tuple(map(float,atoms['times'][index])),
-                                             tuple(map(float,atoms['probabilities'][index]))),
+            distribution=ArrivalDistribution(tuple(map(float,times[index])),
+                                             tuple(map(float,masses[index]))),
             deadline_min=deadline,calibrated_probability=float(row.prob),
             calibration_version=f'source-isotonic-{version}-start13')
     results=store.select(deadline,args.minimum_probability)
