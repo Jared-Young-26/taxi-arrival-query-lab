@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "repository": "Jared-Young-26/taxi-arrival-query-lab",
+  "release_tag": "v0.1.0",
+  "evaluation_status": "Exploratory; every current city release has already been examined",
+  "bundles": [
+    {
+      "name": "notebook-evidence",
+      "group": "evidence",
+      "asset": "notebook-evidence-v0.1.0.zip",
+      "bytes": 215032838,
+      "sha256": "51297b88b4446f3fa5fcf49fab559b3b5c260e295c91447f3fcba7af73117131",
+      "files": [
+        {
+          "path": "data/final/Porto_trips.parquet",
+          "bytes": 34261073,
+          "sha256": "df93358875750ff84e39e3be67cd2092b35f7ae8eaa63c6dd33faceb1dce06ac"
+        },
+        {
+          "path": "data/final/San_Francisco_trips.parquet",
+          "bytes": 21002075,
+          "sha256": "bfcb5890a21db288270c841a6c9299405dc4920114b98e73c3f08e9e1e9f84e4"
+        },
+        {
+          "path": "data/final/Chengdu_trips.parquet",
+          "bytes": 2324767,
+          "sha256": "6cb6b5ffb716f4409630a71161fefaad825306e95d040c6d6e595dc8a73b13e1"
+        },
+        {
+          "path": "data/final/Xi_an_trips.parquet",
+          "bytes": 143145377,
+          "sha256": "f68a65dadcfe98cd36b153d36c0aba54618c5dc8f34d44895a1b49307d3ce46c"
+        },
+        {
+          "path": "data/final/Porto_features.parquet",
+          "bytes": 4356507,
+          "sha256": "83198f87fb21f7f06d24fec1c9e2cd23232a9ab8314fe2de5be7d1b0732a86ed"
+        },
+        {
+          "path": "data/final/San_Francisco_features.parquet",
+          "bytes": 8942875,
+          "sha256": "a94a465f1eb3f0b9f83b7d2b7781069d10b353c631b7f91f3b45b5f3f558e9bd"
+        },
+        {
+          "path": "data/final/Chengdu_features.parquet",
+          "bytes": 531666,
+          "sha256": "6f33a07e023f5d575f54fdf499ec53f37872da3de0b8a5e8de845a912a35a9b1"
+        },
+        {
+          "path": "data/final/Xi_an_features.parquet",
+          "bytes": 10372470,
+          "sha256": "4504769267a1f362c46baba1ea9de060cc24cdc828b47de2ffa1e52543f16e14"
+        },
+        {
+          "path": "outputs/attention/issued/Prefix_transformer_63810.parquet",
+          "bytes": 5295895,
+          "sha256": "e945c569e8c4efb13333727dd33fb09884d6e23623ecd9fc89332e9c44e8fcda"
+        },
+        {
+          "path": "outputs/attention/Prefix_transformer_63810_scored.parquet",
+          "bytes": 6595012,
+          "sha256": "2221ab3f5dab678f49577d7a4da32171730b301347b4417fd61a0fd926846b3e"
+        },
+        {
+          "path": "outputs/attention/issued/Prefix_transformer_63810_atoms.npz",
+          "bytes": 5754365,
+          "sha256": "05783fdc0b0a46eb95250945b738834453660facbb0f43d35bbe4486d0bcacf9"
+        },
+        {
+          "path": "outputs/attention/models/normalization.joblib",
+          "bytes": 473685,
+          "sha256": "919cad13809bd505544f4a2004c3687be59d5ac30755bdd5f2029d9eb6ae99c5"
+        },
+        {
+          "path": "outputs/attention/models/source_calibrators.joblib",
+          "bytes": 12947,
+          "sha256": "9e1744232b2a6953ccc372a62a1e315c3a873d0446724079e35ef71ae195e253"
+        },
+        {
+          "path": "outputs/adaptive/demo_selection.json",
+          "bytes": 322,
+          "sha256": "aa3378ba72641847de8789e9f45ecd6815421ecfdfb8728c83c53b0a4826cd00"
+        },
+        {
+          "path": "data/adaptive/Xi_an_checkpoints.parquet",
+          "bytes": 20769369,
+          "sha256": "7cd19b801ca1dc2ff9360baaceb0c323801ebc4a2880dd0a8b557ad3fd72ab12"
+        },
+        {
+          "path": "outputs/attention/models/Prefix_transformer_63810.pt",
+          "bytes": 67119,
+          "sha256": "f8c5398ef7ba6bf4a12feecc0024ebd55f51a2b639974a66dc859aa08adaa4a6"
+        },
+        {
+          "path": "outputs/attention/metrics.csv",
+          "bytes": 54296,
+          "sha256": "d82303f7038065eadfc84cd98bccb1df115e421530d1abf49aae08dea51e2e35"
+        },
+        {
+          "path": "outputs/spatial_rl/spatial_metrics.csv",
+          "bytes": 161344,
+          "sha256": "0b7bdbd0c3e8bf881bc6913d45e5556c31371223afaf09ac936040c2b55510cd"
+        },
+        {
+          "path": "outputs/spatial_rl/component_complexity_gates.csv",
+          "bytes": 1675,
+          "sha256": "0219a9cdd29e354228018dd8c8deb49edc90eac2f2233dbcaa6a8dfb3aaab56b"
+        },
+        {
+          "path": "outputs/adaptive/adaptation_metrics.csv",
+          "bytes": 2208,
+          "sha256": "25b28bb807af8b3dddd3099bfbdc79210329adba2c65472ea30dfdac4fb19132"
+        },
+        {
+          "path": "outputs/adaptive/adaptation_parameters.csv",
+          "bytes": 465,
+          "sha256": "fd5e47d36783529a8928e11c1c32179fcad5934fbe5523f2437ff68a769cf15e"
+        },
+        {
+          "path": "outputs/adaptive/replay_metrics.csv",
+          "bytes": 3815,
+          "sha256": "601c66e33608e5729103c5c32fb74b500f4446e483ecb62c8afb1a28c0ecbdd1"
+        },
+        {
+          "path": "outputs/adaptive/countdown_comparison.csv",
+          "bytes": 1855,
+          "sha256": "27c1fd67fc78f467c33c336a48193b6bbc79895708d8d34216ec8fd164881649"
+        },
+        {
+          "path": "outputs/final/query_benchmarks.csv",
+          "bytes": 1495,
+          "sha256": "60468f12116e753deb5a5048cecb2ffcd4c7363605f312d9659f31d5e8be25c6"
+        },
+        {
+          "path": "outputs/adaptive/stream_summary.csv",
+          "bytes": 872,
+          "sha256": "3885fd25fdbb5c2d6e789863e1710c31f73573f427b7ca4650403b48e8975f19"
+        },
+        {
+          "path": "data/raw/Porto_weather.json",
+          "bytes": 26743,
+          "sha256": "f5370a729940bf27ced36d25e734a9e775af34b82ad77edacca22f5f9c8d9c7b"
+        },
+        {
+          "path": "data/raw/San_Francisco_weather.json",
+          "bytes": 22164,
+          "sha256": "6d78ae0f4dbbbe3258cc7330f3328183a67b6f878e51a6d6b065cb1aefe10a3a"
+        },
+        {
+          "path": "data/raw/Chengdu_weather.json",
+          "bytes": 24962,
+          "sha256": "defa2d250f75f72855357bf7964775ebc003fffba71b1c856df79ae6aa4046b2"
+        },
+        {
+          "path": "data/raw/Xi_an_weather.json",
+          "bytes": 14573,
+          "sha256": "7d8c91d29f37038fff7676754bf7b957072e0278315cd3cc9bb31a35a9a45e4f"
+        }
+      ]
+    },
+    {
+      "name": "raw-porto",
+      "group": "raw",
+      "asset": "raw-porto-v0.1.0.zip",
+      "bytes": 533605749,
+      "sha256": "e5771c17ba73e3e164c654e69660ab5c78bd9398b7d07e342c3835715943decf",
+      "files": [
+        {
+          "path": "data/raw/train.csv.zip",
+          "bytes": 533605607,
+          "sha256": "210dd0a20da66a8fc2de3440aecd84670921bc257591f8365a4475e31453c5ea"
+        }
+      ]
+    },
+    {
+      "name": "raw-san-francisco",
+      "group": "raw",
+      "asset": "raw-san-francisco-v0.1.0.zip",
+      "bytes": 95123941,
+      "sha256": "1e33ab41885eb5da06d4ddb12e2910a100ede49d884167b32111764cb4356af5",
+      "files": [
+        {
+          "path": "data/raw/cabspottingdata.tar.gz",
+          "bytes": 95123781,
+          "sha256": "8ca46e2bf646062f470dbbf6b1579607c62ddd5edf08033470e3fd33aadd605d"
+        }
+      ]
+    },
+    {
+      "name": "raw-chengdu",
+      "group": "raw",
+      "asset": "raw-chengdu-v0.1.0.zip",
+      "bytes": 12167734,
+      "sha256": "6dc55e92d310cbe6cb2d15d2536f244b48bbbcadce473352a3f9d5b31eb52ba9",
+      "files": [
+        {
+          "path": "data/raw/DeepTTE_test.jsonl",
+          "bytes": 2393077,
+          "sha256": "0da717c22fbcc61cb2c8e2df323b47d35f95339e7e7a90014c968704c498a56d"
+        },
+        {
+          "path": "data/raw/DeepTTE_train_00.jsonl",
+          "bytes": 6347258,
+          "sha256": "d278b53f95726bc9078e057c1a5fc79da5bdf05f28aff51b257d50c61958bc9e"
+        },
+        {
+          "path": "data/raw/DeepTTE_train_01.jsonl",
+          "bytes": 6337808,
+          "sha256": "d0aa75715f60e5467114a5dff385081b2fe9b3417e2a082d60f445e6dbfc1fba"
+        },
+        {
+          "path": "data/raw/DeepTTE_train_02.jsonl",
+          "bytes": 6343060,
+          "sha256": "d8602717f43cadafd3b3d3270875158a96cfc81934aa5e11560655b16021de15"
+        },
+        {
+          "path": "data/raw/DeepTTE_train_03.jsonl",
+          "bytes": 6340496,
+          "sha256": "a44f2fdb2357b90b18e9b7d290f232d6a4efae713d347d64fe1bdac72dc7b581"
+        },
+        {
+          "path": "data/raw/DeepTTE_train_04.jsonl",
+          "bytes": 6239697,
+          "sha256": "14979c60c81a90121b2a2295be142ea9d31f5c01f077a384fafc970737cc066d"
+        }
+      ]
+    },
+    {
+      "name": "raw-xian",
+      "group": "raw",
+      "asset": "raw-xian-v0.1.0.zip",
+      "bytes": 191307120,
+      "sha256": "95ca8966ab8a760f698b75da0de03ee67eded1211407db1a84b882abef33cc56",
+      "files": [
+        {
+          "path": "data/raw/Xi_an_full_unite.h5",
+          "bytes": 618023088,
+          "sha256": "9ec29c1adde8659a9610042afb5ea88b4d086ca32dfbd0c785794ac0da9a876a"
+        }
+      ]
+    }
+  ]
+}

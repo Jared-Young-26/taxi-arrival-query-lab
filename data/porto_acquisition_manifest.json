@@ -1,0 +1,40 @@
+{
+  "acquired_utc": "2026-10-10T20:41:37.952579+00:00",
+  "files": [
+    {
+      "file": "porto_uci_339.zip",
+      "url": "https://archive.ics.uci.edu/static/public/339/taxi+service+trajectory+prediction+challenge+ecml+pkdd+2015.zip",
+      "bytes": 534065916,
+      "sha256": "a33e2a5e145607ae2bad0db5d21b7548c88b7e0f9db1ce15839f24c4c61f8c76"
+    },
+    {
+      "file": "portugal_roads_2014-01-01.zip",
+      "url": "https://download.geofabrik.de/europe/portugal-140101-free.shp.zip",
+      "bytes": 111712516,
+      "sha256": "c82acf0beb0bc1cf2d41b7a61435eb782f32ea206e85d3785b1326a2d7ec9b85"
+    },
+    {
+      "file": "train.csv.zip",
+      "parent": "porto_uci_339.zip",
+      "bytes": 533605607,
+      "sha256": "210dd0a20da66a8fc2de3440aecd84670921bc257591f8365a4475e31453c5ea"
+    },
+    {
+      "file": "weather_2014-01.json",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=41.1579&longitude=-8.6291&start_date=2014-01-01&end_date=2014-01-31&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m&timezone=UTC&models=era5",
+      "bytes": 25135,
+      "sha256": "5a31177a4a39dba797b256bdcd1bfe834bd251ece1bf303020ec4455166676b6"
+    }
+  ],
+  "errors": [],
+  "trajectory_source": "https://archive.ics.uci.edu/dataset/339/taxi%2B",
+  "weather_source": "https://open-meteo.com/en/docs/historical-weather-api",
+  "road_source": "https://download.geofabrik.de/europe/portugal.html",
+  "notes": [
+    "Porto only, January 2014",
+    "Weather is retrospective ERA5 reanalysis, not a historical issued forecast",
+    "Roads use the 140101 historical snapshot archive; later file generation date is not a second trip period",
+    "No genuine commercial fleet label in Porto; CALL_TYPE denotes request channel",
+    "Unused November discovery weather is not an input to the notebook"
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "files": [
+    {
+      "name": "RESERVED_small_xian.h5",
+      "download_url": "https://raw.githubusercontent.com/yichenliuzong/TrajMamba/main/samples/small_xian.h5",
+      "source": "https://github.com/yichenliuzong/TrajMamba",
+      "bytes": 7180728,
+      "sha256": "61e6a9cc79131b6610683b293529d57fa55d2b8dec89837b21d8b33136cc5436",
+      "reserved_outcomes": true,
+      "downloaded_utc": "2026-10-10T21:44:46Z"
+    },
+    {
+      "name": "cabspottingdata.tar.gz",
+      "download_url": "https://raw.githubusercontent.com/PDXostc/rvi_big_data/master/cabspottingdata.tar.gz",
+      "source": "https://doi.org/10.15783/C7J010",
+      "bytes": 95123781,
+      "sha256": "8ca46e2bf646062f470dbbf6b1579607c62ddd5edf08033470e3fd33aadd605d",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T21:44:47Z"
+    },
+    {
+      "name": "HTP_research_data.zip",
+      "download_url": "https://drive.usercontent.google.com/download?id=1X7veClkdG8Z1pkTNnR0j9cNBAbrLTseD&export=download",
+      "source": "https://github.com/slzhou-xy/HTP",
+      "bytes": 1685518316,
+      "sha256": "8feb31eb2b91cb21ee63a83bf99357614ef50b4037ac8012c5de014d6a5a6cf6",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T21:45:26Z"
+    },
+    {
+      "name": "tl_2008_06075_edges.zip",
+      "download_url": "https://www2.census.gov/geo/tiger/TIGER2008/06_CALIFORNIA/06075_San_Francisco_County/tl_2008_06075_edges.zip",
+      "source": "https://www.census.gov/programs-surveys/geography/guidance/tiger-data-products-guide.html",
+      "bytes": 1687609,
+      "sha256": "f5d4e61c6a75dfc3bec606dd8f4c4f98bfb33a20902c67ebd46441305e4fc011",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T21:52:01Z"
+    },
+    {
+      "name": "tl_2008_06081_edges.zip",
+      "download_url": "https://www2.census.gov/geo/tiger/TIGER2008/06_CALIFORNIA/06081_San_Mateo_County/tl_2008_06081_edges.zip",
+      "source": "https://www.census.gov/programs-surveys/geography/guidance/tiger-data-products-guide.html",
+      "bytes": 5258274,
+      "sha256": "86f7745f56e56d83911e15d07f1d6a1cd9cc94ffd5e2b2e8e5abc825ed048cb7",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T21:52:03Z"
+    },
+    {
+      "name": "Porto_weather.json",
+      "download_url": "https://archive-api.open-meteo.com/v1/archive?latitude=41.15&longitude=-8.61&start_date=2013-12-31&end_date=2014-02-01&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m&models=era5&timezone=UTC",
+      "source": "https://open-meteo.com/en/docs/historical-weather-api",
+      "bytes": 26743,
+      "sha256": "f5370a729940bf27ced36d25e734a9e775af34b82ad77edacca22f5f9c8d9c7b",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:38Z"
+    },
+    {
+      "name": "San_Francisco_weather.json",
+      "download_url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.77&longitude=-122.42&start_date=2008-05-16&end_date=2008-06-11&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m&models=era5&timezone=UTC",
+      "source": "https://open-meteo.com/en/docs/historical-weather-api",
+      "bytes": 22164,
+      "sha256": "6d78ae0f4dbbbe3258cc7330f3328183a67b6f878e51a6d6b065cb1aefe10a3a",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:40Z"
+    },
+    {
+      "name": "DeepTTE_train_00.jsonl",
+      "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_00",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 6347258,
+      "sha256": "d278b53f95726bc9078e057c1a5fc79da5bdf05f28aff51b257d50c61958bc9e",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:45Z"
+    },
+    {
+      "name": "DeepTTE_train_01.jsonl",
+      "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_01",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 6337808,
+      "sha256": "d0aa75715f60e5467114a5dff385081b2fe9b3417e2a082d60f445e6dbfc1fba",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:45Z"
+    },
+    {
+      "name": "DeepTTE_train_02.jsonl",
+      "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_02",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 6343060,
+      "sha256": "d8602717f43cadafd3b3d3270875158a96cfc81934aa5e11560655b16021de15",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:45Z"
+    },
+    {
+      "name": "DeepTTE_train_03.jsonl",
+      "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_03",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 6340496,
+      "sha256": "a44f2fdb2357b90b18e9b7d290f232d6a4efae713d347d64fe1bdac72dc7b581",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:45Z"
+    },
+    {
+      "name": "DeepTTE_train_04.jsonl",
+      "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_04",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 6239697,
+      "sha256": "14979c60c81a90121b2a2295be142ea9d31f5c01f077a384fafc970737cc066d",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:45Z"
+    },
+    {
+      "name": "DeepTTE_test.jsonl",
+      "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/test",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 2393077,
+      "sha256": "0da717c22fbcc61cb2c8e2df323b47d35f95339e7e7a90014c968704c498a56d",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:46Z"
+    },
+    {
+      "name": "Chengdu_weather.json",
+      "download_url": "https://archive-api.open-meteo.com/v1/archive?latitude=30.67&longitude=104.06&start_date=2014-08-01&end_date=2014-08-31&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m&models=era5&timezone=UTC",
+      "source": "https://open-meteo.com/en/docs/historical-weather-api",
+      "bytes": 24962,
+      "sha256": "defa2d250f75f72855357bf7964775ebc003fffba71b1c856df79ae6aa4046b2",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:06:46Z"
+    },
+    {
+      "name": "01_Deep_Imbalanced_Regression.pdf",
+      "download_url": "https://proceedings.mlr.press/v139/yang21m/yang21m.pdf",
+      "source": "https://proceedings.mlr.press/v139/yang21m.html",
+      "bytes": 3482767,
+      "sha256": "f9b7daca42637a9b20df38b7ae6df9db1bda2cfdd1b94d1d58be30a1b9a38b27",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:12:32Z"
+    },
+    {
+      "name": "02_DeepTTE.pdf",
+      "download_url": "https://www.zhangjunbo.org/pdf/2018_AAAI_DeepTTE.pdf",
+      "source": "https://github.com/UrbComp/DeepTTE",
+      "bytes": 856337,
+      "sha256": "e8aef0fba3e321af0d941a7541ba4883a534d726329103183a82fd00395fe662",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:12:33Z"
+    },
+    {
+      "name": "03_MetaTTE.pdf",
+      "download_url": "https://arxiv.org/pdf/2201.08017",
+      "source": "https://arxiv.org/abs/2201.08017",
+      "bytes": 10915282,
+      "sha256": "f748ac5b2ec1b8ea1fdb2e21c7e4f85ed28aabc0b5260d1ce0f0176617190ef7",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:12:35Z"
+    },
+    {
+      "name": "04_TransferTraj.pdf",
+      "download_url": "https://papers.nips.cc/paper_files/paper/2025/file/9f02b7c937447b6857b21d31d5c344e6-Paper-Conference.pdf",
+      "source": "https://papers.nips.cc/paper_files/paper/2025/file/9f02b7c937447b6857b21d31d5c344e6-Paper-Conference.pdf",
+      "bytes": 723437,
+      "sha256": "ec9fb2ab9597d6181429dcc403e74ecc01e200fd10476de696720433df6260f3",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T22:12:36Z"
+    },
+    {
+      "name": "Xi_an_full_unite.h5",
+      "download_url": "https://huggingface.co/datasets/Davidham3/UniTE-xian/resolve/main/xian.h5?download=true",
+      "source": "https://github.com/Logan-Lin/UniTE",
+      "bytes": 618023088,
+      "sha256": "9ec29c1adde8659a9610042afb5ea88b4d086ca32dfbd0c785794ac0da9a876a",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T23:06:09Z",
+      "mirror": "https://huggingface.co/datasets/Davidham3/UniTE-xian",
+      "provenance": "Public third-party mirror in author-defined HDF format; author small sample matches byte-for-byte; full upstream original checksum unavailable.",
+      "evaluation_status": "Evaluated under preserved source freeze; limited recorded-endpoint benchmark.",
+      "qualified_trajectories": 77531,
+      "final_test_trajectories": 21523
+    },
+    {
+      "name": "Xi_an_weather.json",
+      "download_url": "https://archive-api.open-meteo.com/v1/archive?latitude=34.26&longitude=108.94&start_date=2018-09-29&end_date=2018-10-16&hourly=temperature_2m%2Cprecipitation%2Cwind_speed_10m&models=era5&timezone=UTC",
+      "source": "https://open-meteo.com/en/docs/historical-weather-api",
+      "bytes": 14573,
+      "sha256": "7d8c91d29f37038fff7676754bf7b957072e0278315cd3cc9bb31a35a9a45e4f",
+      "reserved_outcomes": false,
+      "downloaded_utc": "2026-10-10T23:15:44Z"
+    }
+  ],
+  "errors": []
+}

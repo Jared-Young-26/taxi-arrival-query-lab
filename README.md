@@ -1,0 +1,73 @@
+# Taxi Arrival Query Lab
+
+**Approved group project:** trustworthy probabilistic taxi arrival queries across cities.
+
+Given the GPS path observed so far, a supplied destination and matching historical weather, estimate the chance of arrival before a deadline. Store and query those evolving probability records, then measure reliability across cities/trip lengths and the cost of keeping answers current.
+
+## Read first
+
+1. [The executed notebook, readable HTML](docs/FINAL_PROJECT_NOTEBOOK.html): begins with the plain-language explanation and contains all saved figures/code/results. Download/open the HTML locally; GitHub's file view shows its source.
+2. [Project plan](docs/FINAL_PROJECT_PLAN.md): approved direction and research scope.
+3. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
+4. [Implementation roadmap](docs/ROADMAP.md), [team workflow](CONTRIBUTING.md), and [data guide](data/README.md).
+
+GitHub repository: https://github.com/Jared-Young-26/taxi-arrival-query-lab
+
+## Get running — Python 3.12
+
+Clone the repository, open a terminal in its root, then on Windows:
+
+```powershell
+py -3.12 -m venv .venv
+./.venv/Scripts/python.exe -m pip install -r requirements.txt
+gh auth login
+./.venv/Scripts/python.exe scripts/fetch_data.py --bundle evidence
+./.venv/Scripts/python.exe -m ipykernel install --user --name taxi-arrival-team --display-name "Taxi Arrival Team"
+./.venv/Scripts/python.exe -m jupyterlab
+```
+
+Open `notebooks/00_final_project.ipynb`, select **Taxi Arrival Team**, then restart/run all cells. On macOS/Linux, use `python3.12` to create the environment and `.venv/bin/python` in place of `./.venv/Scripts/python.exe` in subsequent commands. The detailed [setup guide](docs/SETUP.md) includes copyable commands and an offline OneDrive option.
+
+Alternative: execute/export directly with `python scripts/run_notebook.py` from the installed environment. The default run uses the included snapshot restored by `fetch_data.py`, redraws the analysis, repeats one frozen transformer inference and demonstrates a SQLite probability query. It does not retrain every historic experiment or connect to live taxis.
+
+Try the first reusable query module:
+
+```powershell
+./.venv/Scripts/python.exe -m taxi_arrival --city "Xi'an" --checkpoint 8 --minimum-probability 0.8
+```
+
+This queries actual saved forecasts for arrival by recorded start + 13 minutes. At checkpoint 8, five minutes remain until that deadline. It does not silently apply that event's calibrator to arbitrary deadlines.
+
+## Datasets and materials
+
+- **Four trajectory datasets:** Porto, San Francisco, Chengdu and Xi’an.
+- **Historical weather:** ERA5 through Open-Meteo, matched to each city's own dates/hour. Four downloads from one weather source.
+- Qualified inputs, frozen predictions/calibrators and evidence tables for the exact approved notebook.
+- All 62 survey-compatible references and the 14 additional methodological PDFs collected for this investigation. The original shared survey paper library is separately maintained; its bibliography entries are here.
+- Raw core trajectory inputs are available through `python scripts/fetch_data.py --bundle raw`; use `--bundle all` for both raw and evidence.
+
+Large data/models are **not Git objects**. They are pinned private release assets, with file sizes and SHA256 values in [data/manifest.json](data/manifest.json). All baseline inputs are already present in the owner's local checkout; teammates restore them with the same command. Original acquisition manifests/URLs remain in `data/`.
+
+## Repository map
+
+| Location | Purpose |
+|---|---|
+| `notebooks/` | Approved executed investigation; new experiments belong under `notebooks/experiments/` |
+| `src/taxi_arrival/` | Initial reusable finite-probability objects, versioned SQLite store and query CLI |
+| `scripts/` | Restore pinned datasets and execute/export the notebook |
+| `app/` | Query Lab interface brief; implementation is next |
+| `docs/` | Project plan, architecture, setup, decisions, roadmap and baseline provenance |
+| `data/` | Tracked manifests/guides; ignored local raw and qualified data |
+| `outputs/` | Ignored reproducible prediction/model/cache artifacts |
+| `experiments/` | Versioned experiment designs, not large generated results |
+| `reports/` | Supporting findings and final-report workspace |
+| `references/` | Bibliography, source register and collected methods papers |
+| `research/legacy/` | Historical adapter/training implementation references; not the default entry point |
+
+## What is established and what remains
+
+The foundation is an exploratory historical benchmark. Every current city release has already been examined; a fresh period/city is needed before confirmatory claims. A supplied recorded endpoint is assumed. Current inputs do not establish future street-route inference, operational traffic, dispatch optimization or a calibrated joint route/time posterior.
+
+Next: agree on an independent evaluation protocol, extract the model/calibration pipeline into shared modules, address long-trip reliability, and implement Query Lab. The notebook's local-calibration evidence comes from the earlier tree experiment; combining that intervention with the selected advanced baseline is remaining work. Spatial/CBAM/U-Net/RL experiments are supporting evidence, not required app components.
+
+This private course repository has no public software license selected yet. Dataset/paper rights remain with their respective sources; the manifests preserve attribution rather than granting new redistribution rights.

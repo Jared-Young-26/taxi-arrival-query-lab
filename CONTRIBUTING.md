@@ -1,0 +1,26 @@
+# Working together
+
+1. Accept the private repo invitation, clone it and follow [setup](docs/SETUP.md).
+2. Start from current `main`; create a branch such as `feature/local-calibration`, `feature/query-lab`, or `docs/data-contract`.
+3. Keep each pull request focused. Explain what changed, the notebook/evidence it relies on, and which limitations remain.
+4. Request another teammate's review before merging. Branch protection is not automatically enabled; review is the initial team convention.
+5. Pull the merged `main` before beginning the next branch. Avoid simultaneous edits to the same notebook cell; assign notebook sections or use separate experiment notebooks.
+
+Example:
+
+```bash
+git switch main
+git pull --ff-only
+git switch -c feature/query-lab
+git add src app docs
+git commit -m "Add the first journey replay view"
+git push -u origin feature/query-lab
+```
+
+Open a pull request on GitHub. Keep generated data, environments, credentials and model caches out of commits; `.gitignore` handles the common locations. Update code/configuration and provenance together when a model changes. Do not overwrite the v0.1.0 evidence assets: create a new versioned release and update manifests deliberately.
+
+The approved notebook is the baseline narrative. Preserve issued forecasts and distinguish baseline reproduction from new experiments. Record fitting/calibration/evaluation roles, dates, seeds and data hashes for new work. An already examined city is not an untouched holdout.
+
+## Adding teammates
+
+Owner: GitHub repo → **Settings → Collaborators → Add people**, then enter each GitHub username. Read-only repo links do not themselves grant access. Usernames are pending; no invitations have been sent by this setup.

@@ -1,0 +1,134 @@
+{
+  "scope": "Four core trajectory releases; weather is included in evidence bundle",
+  "Porto_parent_url": "https://archive.ics.uci.edu/static/public/339/taxi+service+trajectory+prediction+challenge+ecml+pkdd+2015.zip",
+  "files": [
+    {
+      "path": "data/raw/train.csv.zip",
+      "bytes": 533605607,
+      "sha256": "210dd0a20da66a8fc2de3440aecd84670921bc257591f8365a4475e31453c5ea",
+      "source_record": {
+        "file": "train.csv.zip",
+        "parent": "porto_uci_339.zip",
+        "bytes": 533605607,
+        "sha256": "210dd0a20da66a8fc2de3440aecd84670921bc257591f8365a4475e31453c5ea"
+      }
+    },
+    {
+      "path": "data/raw/cabspottingdata.tar.gz",
+      "bytes": 95123781,
+      "sha256": "8ca46e2bf646062f470dbbf6b1579607c62ddd5edf08033470e3fd33aadd605d",
+      "source_record": {
+        "name": "cabspottingdata.tar.gz",
+        "download_url": "https://raw.githubusercontent.com/PDXostc/rvi_big_data/master/cabspottingdata.tar.gz",
+        "source": "https://doi.org/10.15783/C7J010",
+        "bytes": 95123781,
+        "sha256": "8ca46e2bf646062f470dbbf6b1579607c62ddd5edf08033470e3fd33aadd605d",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T21:44:47Z"
+      }
+    },
+    {
+      "path": "data/raw/DeepTTE_test.jsonl",
+      "bytes": 2393077,
+      "sha256": "0da717c22fbcc61cb2c8e2df323b47d35f95339e7e7a90014c968704c498a56d",
+      "source_record": {
+        "name": "DeepTTE_test.jsonl",
+        "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/test",
+        "source": "https://github.com/UrbComp/DeepTTE",
+        "bytes": 2393077,
+        "sha256": "0da717c22fbcc61cb2c8e2df323b47d35f95339e7e7a90014c968704c498a56d",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T22:06:46Z"
+      }
+    },
+    {
+      "path": "data/raw/DeepTTE_train_00.jsonl",
+      "bytes": 6347258,
+      "sha256": "d278b53f95726bc9078e057c1a5fc79da5bdf05f28aff51b257d50c61958bc9e",
+      "source_record": {
+        "name": "DeepTTE_train_00.jsonl",
+        "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_00",
+        "source": "https://github.com/UrbComp/DeepTTE",
+        "bytes": 6347258,
+        "sha256": "d278b53f95726bc9078e057c1a5fc79da5bdf05f28aff51b257d50c61958bc9e",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T22:06:45Z"
+      }
+    },
+    {
+      "path": "data/raw/DeepTTE_train_01.jsonl",
+      "bytes": 6337808,
+      "sha256": "d0aa75715f60e5467114a5dff385081b2fe9b3417e2a082d60f445e6dbfc1fba",
+      "source_record": {
+        "name": "DeepTTE_train_01.jsonl",
+        "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_01",
+        "source": "https://github.com/UrbComp/DeepTTE",
+        "bytes": 6337808,
+        "sha256": "d0aa75715f60e5467114a5dff385081b2fe9b3417e2a082d60f445e6dbfc1fba",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T22:06:45Z"
+      }
+    },
+    {
+      "path": "data/raw/DeepTTE_train_02.jsonl",
+      "bytes": 6343060,
+      "sha256": "d8602717f43cadafd3b3d3270875158a96cfc81934aa5e11560655b16021de15",
+      "source_record": {
+        "name": "DeepTTE_train_02.jsonl",
+        "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_02",
+        "source": "https://github.com/UrbComp/DeepTTE",
+        "bytes": 6343060,
+        "sha256": "d8602717f43cadafd3b3d3270875158a96cfc81934aa5e11560655b16021de15",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T22:06:45Z"
+      }
+    },
+    {
+      "path": "data/raw/DeepTTE_train_03.jsonl",
+      "bytes": 6340496,
+      "sha256": "a44f2fdb2357b90b18e9b7d290f232d6a4efae713d347d64fe1bdac72dc7b581",
+      "source_record": {
+        "name": "DeepTTE_train_03.jsonl",
+        "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_03",
+        "source": "https://github.com/UrbComp/DeepTTE",
+        "bytes": 6340496,
+        "sha256": "a44f2fdb2357b90b18e9b7d290f232d6a4efae713d347d64fe1bdac72dc7b581",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T22:06:45Z"
+      }
+    },
+    {
+      "path": "data/raw/DeepTTE_train_04.jsonl",
+      "bytes": 6239697,
+      "sha256": "14979c60c81a90121b2a2295be142ea9d31f5c01f077a384fafc970737cc066d",
+      "source_record": {
+        "name": "DeepTTE_train_04.jsonl",
+        "download_url": "https://raw.githubusercontent.com/UrbComp/DeepTTE/master/data/train_04",
+        "source": "https://github.com/UrbComp/DeepTTE",
+        "bytes": 6239697,
+        "sha256": "14979c60c81a90121b2a2295be142ea9d31f5c01f077a384fafc970737cc066d",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T22:06:45Z"
+      }
+    },
+    {
+      "path": "data/raw/Xi_an_full_unite.h5",
+      "bytes": 618023088,
+      "sha256": "9ec29c1adde8659a9610042afb5ea88b4d086ca32dfbd0c785794ac0da9a876a",
+      "source_record": {
+        "name": "Xi_an_full_unite.h5",
+        "download_url": "https://huggingface.co/datasets/Davidham3/UniTE-xian/resolve/main/xian.h5?download=true",
+        "source": "https://github.com/Logan-Lin/UniTE",
+        "bytes": 618023088,
+        "sha256": "9ec29c1adde8659a9610042afb5ea88b4d086ca32dfbd0c785794ac0da9a876a",
+        "reserved_outcomes": false,
+        "downloaded_utc": "2026-10-10T23:06:09Z",
+        "mirror": "https://huggingface.co/datasets/Davidham3/UniTE-xian",
+        "provenance": "Public third-party mirror in author-defined HDF format; author small sample matches byte-for-byte; full upstream original checksum unavailable.",
+        "evaluation_status": "Evaluated under preserved source freeze; limited recorded-endpoint benchmark.",
+        "qualified_trajectories": 77531,
+        "final_test_trajectories": 21523
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Experiment workflow
+
+Record question, data hashes, city/date roles, long-trip definition, model/calibration IDs, fixed budgets/seeds, query event and quality/cost criteria before running an experiment. Store compact designs here; generated predictions/models belong under ignored `outputs/` and immutable release snapshots when shared.
+
+The root protocol JSONs preserve historical definitions used by the approved notebook. Their historical statements about holdouts/architecture plans are provenance, not the current project status; the notebook, decision log and roadmap control the active scope. New protocols should use separate files here instead of rewriting baseline definitions.

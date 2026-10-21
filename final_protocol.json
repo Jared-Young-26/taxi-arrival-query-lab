@@ -1,0 +1,131 @@
+{
+  "research_question": "Do taxi arrival probabilities remain trustworthy across trip lengths and cities, including a city not used for learning?",
+  "development_cities": [
+    "Porto",
+    "San Francisco",
+    "Chengdu"
+  ],
+  "reserved_city": "Xi'an",
+  "reserved_city_status": "Xi\u2019an full accessible mirror evaluated; no longer an untouched future test.",
+  "prefix_minutes": 3,
+  "common_observation_seconds": 60,
+  "maximum_observation_age_seconds": 90,
+  "minimum_total_duration_minutes": 6,
+  "maximum_total_duration_minutes": 60,
+  "deadline_minutes": 10,
+  "seed": 63810,
+  "quantile_levels": [
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95,
+    0.98
+  ],
+  "boosting_iterations": 100,
+  "maximum_leaf_nodes": 15,
+  "minimum_samples_leaf": 40,
+  "duration_weight_bin_minutes": 2,
+  "duration_weight_smoothing_bins": 1.5,
+  "duration_weight_exponent": 0.5,
+  "duration_weight_clip": [
+    0.5,
+    4.0
+  ],
+  "portable_features": [
+    "remaining_straight_km",
+    "origin_goal_km",
+    "progress_km",
+    "prefix_speed_kmh",
+    "speed_last_kmh",
+    "speed_variation_kmh",
+    "stop_fraction",
+    "heading_to_goal",
+    "observation_age_s",
+    "hour_sin",
+    "hour_cos",
+    "weekday_sin",
+    "weekday_cos",
+    "temperature_2m",
+    "precipitation",
+    "wind_speed_10m"
+  ],
+  "road_features_for_separate_ablation": [
+    "road_major",
+    "road_snap_m"
+  ],
+  "forbidden_features": [
+    "city_id",
+    "taxi_id",
+    "absolute_coordinates",
+    "full_path_length",
+    "future_GPS",
+    "future_traffic",
+    "actual_final_duration",
+    "full_trip_matched_road_sequence",
+    "provider_speed_kph",
+    "provider_travel_time",
+    "provider_embeddings"
+  ],
+  "selection_rule": "All model settings fixed before running the new experiments. No test-score model selection. Porto test period has previously been examined, so results are exploratory.",
+  "split_rule": "Chronological whole-day 60/20/20 per new city; original Porto dates retained. Remove trips crossing split boundaries.",
+  "fourth_city_rule": "Primary source model/calibration frozen before target scores; local reference fitted only after primary result recorded.",
+  "canonical_notebook": "notebooks/00_complete_investigation.ipynb",
+  "benchmark_label": "Remaining time to recorded segment endpoint, assumed supplied.",
+  "target_test_dates": [
+    "2018-10-12",
+    "2018-10-13",
+    "2018-10-14",
+    "2018-10-15"
+  ],
+  "query_benchmark": {
+    "engine": "SQLite",
+    "deadlines_minutes": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "threshold": 0.8,
+    "warmups": 3,
+    "repetitions": 15,
+    "timing": "execute + complete fetch"
+  },
+  "qualification": "Limited retrospective endpoint benchmark; mirror provenance and time/coordinate/episode conventions qualified.",
+  "adaptive_extension": {
+    "protocol": "adaptive_protocol.json",
+    "methods": [
+      "limited-label calibration",
+      "median residual correction",
+      "source-only checkpoint forecasts",
+      "versioned incremental query maintenance"
+    ],
+    "target_status": "Already inspected; all adaptive results exploratory",
+    "confirmation": "Fresh period or city required before outcome inspection",
+    "report": "reports/ADAPTIVE_PROJECT_PROPOSAL.md"
+  },
+  "online_extension": {
+    "protocol": "online_protocol.json",
+    "evaluation_status": "exploratory",
+    "scope": "Daily completed-label residual learning; frozen vs expanding vs rolling three-day history. Late-stream audit is adaptive, not untouched."
+  },
+  "attention_extension": {
+    "protocol": "attention_protocol.json",
+    "evaluation_status": "exploratory",
+    "scope": "Source-trained observed-prefix transformer and historical-trip fusion; three seeds; common paired checkpoint cohort; no target training or calibration.",
+    "report": "reports/ATTENTION_FINDINGS.md"
+  },
+  "spatial_rl_extension": {
+    "protocol": "spatial_rl_protocol.json",
+    "evaluation_status": "exploratory",
+    "scope": "Four held-city folds, historical spatial proxy/CBAM-U-Net ablations, completed-source DQN refresh control and explicit simplicity gates.",
+    "report": "reports/SPATIAL_RL_FINDINGS.md"
+  }
+}

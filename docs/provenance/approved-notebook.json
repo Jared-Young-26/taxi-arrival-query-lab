@@ -1,0 +1,8 @@
+{
+  "approved_by": "Team and professor, as reported by the project owner on 2026-10-21",
+  "foundation": "notebooks/00_final_project.ipynb",
+  "sha256": "397cc3d61e72eb5a617df917f5f878da5c7ca03ec5d4d0e12d3a7c8530402530",
+  "source": "Previously shared Taxi_Arrival_Project_Team handoff",
+  "preservation": "Notebook bytes, executed outputs, cells and baseline predictions preserved at initial import",
+  "previous_starter": "Archived outside this repository in scratch; no Git history existed"
+}
