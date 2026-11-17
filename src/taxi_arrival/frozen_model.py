@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 from .baseline import MODEL_VERSION, STEM
-from .contracts import ForecastIdentity, IssuedForecast
+from .contracts import ForecastIdentity, IssuedForecast, remaining_deadline_minutes
 from .features import prefix_tokens
 from .probability import ArrivalDistribution
 
@@ -74,17 +74,9 @@ class FrozenPrefixPredictor:
         sequence, valid = prefix_tokens(
             elapsed_seconds, observed_xy_metres, destination_xy_metres, checkpoint,
         )
-        sequence_scaled = self.normalization["tokens"].transform(sequence).astype(np.float32)
-        sequence_scaled[~valid] = 0
-        sequence_scaled = np.clip(sequence_scaled, -10, 10)
-        context = context.loc[:, self.context_features]
-        if len(context) != 1 or context["elapsed_min"].iat[0] != checkpoint:
+        if len(context) != 1:
             raise ValueError("Expected one portable context row for the forecast checkpoint")
-        context_scaled = np.clip(self.normalization["context"].transform(context), -10, 10).astype(np.float32)
-        with torch.inference_mode():
-            raw = self.model(torch.from_numpy(sequence_scaled[None]), torch.from_numpy(valid[None]),
-                             torch.from_numpy(context_scaled))
-        time_atoms = np.sort(np.clip(raw.numpy()[0] * 57, 0, 60 - checkpoint))
+        time_atoms = self.predict_atoms(checkpoint, sequence[None], valid[None], context)[0]
         distribution = ArrivalDistribution(tuple(map(float, time_atoms)), tuple(map(float, self.masses)))
         low, median, high = time_atoms[np.searchsorted(self.quantiles, [0.1, 0.5, 0.9])]
         expansion, event_calibrator = self.calibrators[("Prefix transformer", self.seed, checkpoint)]
@@ -99,3 +91,26 @@ class FrozenPrefixPredictor:
             interval_high_min=float(min(60 - checkpoint, high + expansion)),
             calibrated_probability=probability,
         )
+
+    def predict_atoms(self, checkpoint, sequences, valid, context, *, batch_size=256):
+        """Infer raw time atoms in positional order for one checkpoint."""
+        remaining_deadline_minutes(checkpoint)
+        count = len(context)
+        if (batch_size <= 0 or not count or sequences.shape != (count, 9, 6)
+                or valid.shape != (count, 9) or valid.dtype != np.bool_
+                or not (valid.sum(axis=1) == checkpoint + 1).all()
+                or not context["elapsed_min"].eq(checkpoint).all()):
+            raise ValueError("Expected aligned vectors, masks and context for one checkpoint")
+        time_atoms = np.empty((count, len(self.quantiles)), dtype=np.float32)
+        with torch.inference_mode():
+            for start in range(0, count, batch_size):
+                batch = slice(start, start + batch_size)
+                mask = valid[batch]
+                tokens = self.normalization["tokens"].transform(sequences[batch].reshape(-1, 6))
+                tokens = np.clip(tokens.astype(np.float32).reshape(-1, 9, 6), -10, 10)
+                tokens[~mask] = 0
+                rows = context.iloc[batch].loc[:, self.context_features]
+                scaled = np.clip(self.normalization["context"].transform(rows), -10, 10).astype(np.float32)
+                raw = self.model(torch.from_numpy(tokens), torch.from_numpy(mask), torch.from_numpy(scaled))
+                time_atoms[batch] = np.sort(np.clip(raw.numpy() * 57, 0, 60 - checkpoint), axis=1)
+        return time_atoms

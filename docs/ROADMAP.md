@@ -15,8 +15,8 @@ The numerical research target and the integration target are both important. A n
 | Area | What exists | Next handoff |
 | --- | --- | --- |
 | Reproducibility | All 29 pinned inputs, 20 notebook cells and 11 figure outputs were checked locally. The [verification log](provenance/FIRST_REPLAY_VERIFICATION.md) records the run and environment. | Run the documented clean setup on teammate machines as they join. |
-| Forecast contract | A versioned fixed-event record, reusable snapshot reader, observed-prefix tokens and a one-journey replay command. | Extract reusable city loaders and portable context generation, then verify on a wider cohort. |
-| Modeling | The compact frozen CPU model re-infers one Xi’an journey at all three checkpoints. The tree evidence remains available as a comparator. | Batch source inference on the selected local fitting and calibration cohorts. Run the frozen local-calibration protocol. |
+| Forecast contract | The fixed-event record, snapshot reader and prefix features support one-journey replay and batched Xi’an inference over qualified inputs. | Generalize city loaders and extract portable context generation. |
+| Modeling | The [Xi’an calibration comparison](../experiments/results/transformer-local-calibration-v1/README.md) ran on 19,730 paired evaluation journeys. Adjusted forecasts improved interval coverage but missed the minute-8 Brier and interval-width guardrails. | Keep the frozen source model for the demo and show the intervention tradeoffs in the evidence explorer. |
 | Query engine | The legacy cohort CLI and the fixture use the same typed forecast and SQLite store. | Add a replay clock, expiry and version-age handling. Benchmark direct and cached paths over identical active records. |
 | App and report | A historical replay animation, an approved report foundation and the Query Lab concept below. | Build the interactive view from the fixture contract. Keep report tables traceable to versioned outputs. |
 

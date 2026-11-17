@@ -5,3 +5,5 @@ Record question, data hashes, city/date roles, long-trip definition, model/calib
 The root protocol JSONs preserve historical definitions used by the approved notebook. Their historical statements about holdouts/architecture plans are provenance, not the current project status; the notebook, decision log and roadmap control the active scope. New protocols should use separate files here instead of rewriting baseline definitions.
 
 Current protocol: [Xi'an local calibration of the frozen prefix transformer](transformer-local-calibration-v1.md).
+
+The [v1 results and reproduction command](results/transformer-local-calibration-v1/README.md) include all three checkpoints, paired-day estimates, fitted parameters and artifact hashes.

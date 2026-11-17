@@ -7,33 +7,31 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .baseline import ATOMS_PATH, ISSUED_PATH, load_forecasts
+from .baseline import (ATOMS_PATH, ISSUED_PATH, XIAN_CITY, XIAN_CONTEXT_PATH,
+                       XIAN_JOURNEY_PATH, load_forecasts)
 from .contracts import CHECKPOINTS, DEFAULT_MINIMUM_PROBABILITY, EVENT_ID
 from .features import prefix_tokens
 from .store import ArrivalStore
 
 
-CITY = "Xi'an"
 TRIP_ID = "Xi'an:95741"
-JOURNEY_PATH = "data/final/Xi_an_trips.parquet"
-CONTEXT_PATH = "data/adaptive/Xi_an_checkpoints.parquet"
 WEATHER_PATH = "data/raw/Xi_an_weather.json"
 WEATHER_FIELDS = ("temperature_2m", "precipitation", "wind_speed_10m")
 
 
 def replay_fixture(root: Path, *, verify_inference: bool = False) -> dict:
-    forecasts = sorted(load_forecasts(root, CITY, trip_id=TRIP_ID), key=lambda f: f.checkpoint_min)
+    forecasts = sorted(load_forecasts(root, XIAN_CITY, trip_id=TRIP_ID), key=lambda f: f.checkpoint_min)
     if tuple(f.checkpoint_min for f in forecasts) != CHECKPOINTS:
         raise ValueError(f"Expected the fixture's checkpoints {CHECKPOINTS}")
     trip_filter = [("trip_id", "==", TRIP_ID)]
-    journeys = pd.read_parquet(root / JOURNEY_PATH, filters=trip_filter,
+    journeys = pd.read_parquet(root / XIAN_JOURNEY_PATH, filters=trip_filter,
                                columns=["start_utc", "split", "times", "lon", "lat", "x", "y"])
     if len(journeys) != 1:
         raise ValueError("Expected exactly one qualified fixture journey")
     journey = journeys.iloc[0]
     portable = json.loads((root / "protocol.json").read_text(encoding="utf-8"))["portable_features"]
     contexts = pd.read_parquet(
-        root / CONTEXT_PATH, filters=trip_filter,
+        root / XIAN_CONTEXT_PATH, filters=trip_filter,
         columns=["elapsed_min", "prediction_utc", "hour_utc", "split", "goal_lon", "goal_lat", *portable],
     ).set_index("elapsed_min", drop=False)
     if not contexts.index.is_unique:
@@ -116,7 +114,7 @@ def replay_fixture(root: Path, *, verify_inference: bool = False) -> dict:
         store.close()
     return {
         "schema_version": 1, "mode": "saved_forecast_replay",
-        "city": CITY, "trip_id": TRIP_ID, "historical_split": journey.split,
+        "city": XIAN_CITY, "trip_id": TRIP_ID, "historical_split": journey.split,
         "start_at_utc": journey.start_utc.isoformat(),
         "source_coordinate_order": "longitude_latitude",
         "feature_projection_epsg": 32649,
@@ -127,7 +125,7 @@ def replay_fixture(root: Path, *, verify_inference: bool = False) -> dict:
         "checkpoints": output,
         "provenance": {
             "evidence_release": "v0.1.0",
-            "paths": [JOURNEY_PATH, CONTEXT_PATH, WEATHER_PATH, ISSUED_PATH.as_posix(), ATOMS_PATH.as_posix()],
+            "paths": [XIAN_JOURNEY_PATH, XIAN_CONTEXT_PATH, WEATHER_PATH, ISSUED_PATH.as_posix(), ATOMS_PATH.as_posix()],
             "frozen_inference_verified": verify_inference,
         },
     }

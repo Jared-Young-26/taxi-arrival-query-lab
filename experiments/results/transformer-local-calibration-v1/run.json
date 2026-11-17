@@ -1,0 +1,59 @@
+{
+  "all_guardrails_pass": false,
+  "batch_inference_seconds": 0.09350830005132593,
+  "batch_size": 256,
+  "candidate_counts": {
+    "calibration": 11816,
+    "evaluation": 19730,
+    "fitting": 39666
+  },
+  "evaluation_status": "exploratory_historical",
+  "event_id": "arrival_by_start_plus_13m",
+  "evidence_release": "v0.1.0",
+  "guardrails": {
+    "both_widths_at_most_ten_percent_wider": false,
+    "long_coverage_loss_at_most_two_points": true,
+    "nonempty_selection_at_least_half_of_source": true,
+    "overall_brier_no_higher": false,
+    "overall_coverage_closer_to_80_percent": true
+  },
+  "input_sha256": {
+    "attention_protocol.json": "c30926ca35e049a561fc74ee3816d10d2dfea91b353b2f90e1fca6e1f661e89d",
+    "data/adaptive/Xi_an_checkpoints.parquet": "7cd19b801ca1dc2ff9360baaceb0c323801ebc4a2880dd0a8b557ad3fd72ab12",
+    "data/final/Xi_an_trips.parquet": "f68a65dadcfe98cd36b153d36c0aba54618c5dc8f34d44895a1b49307d3ce46c",
+    "experiments/transformer-local-calibration-v1.md": "a1be61945a6c12de8c87176f1301c3d567619989ec74c472df1f6f3f229ae048",
+    "outputs/attention/issued/Prefix_transformer_63810.parquet": "e945c569e8c4efb13333727dd33fb09884d6e23623ecd9fc89332e9c44e8fcda",
+    "outputs/attention/issued/Prefix_transformer_63810_atoms.npz": "05783fdc0b0a46eb95250945b738834453660facbb0f43d35bbe4486d0bcacf9",
+    "outputs/attention/models/Prefix_transformer_63810.pt": "f8c5398ef7ba6bf4a12feecc0024ebd55f51a2b639974a66dc859aa08adaa4a6",
+    "outputs/attention/models/normalization.joblib": "919cad13809bd505544f4a2004c3687be59d5ac30755bdd5f2029d9eb6ae99c5",
+    "outputs/attention/models/source_calibrators.joblib": "9e1744232b2a6953ccc372a62a1e315c3a873d0446724079e35ef71ae195e253",
+    "protocol.json": "8fcf303c75d0d3c18bdf9a32831151a59f576198de92069f12bdee97c953146a"
+  },
+  "issued_rows": 177570,
+  "journeys_by_role": {
+    "calibration": 800,
+    "evaluation": 19730,
+    "fitting": 1200
+  },
+  "local_fitting_seconds": 0.00306550003006123,
+  "numpy": "2.5.3",
+  "output_sha256": {
+    "bootstrap.csv": "f73cfd7ebef7030dabcd85d3222c3dd4d4b64c2851422d58cf392b08309409dc",
+    "calibration.json": "58c8c0f6b60398b7494a30a9734ec91c8d9f47b79f7b2d9f127dcf9354b8486e",
+    "issued.parquet": "85c5a920d92e83a7b8f9b42131b1b82136c77dc7b45ab6ef510b5f69cfae0f4d",
+    "metrics.csv": "b47d637a73fdb2c1471ea900082f31dd870b780383c27efdc06b553a97963c2e",
+    "paired_days.csv": "dc95ee7241f0ce791d675d9698662ddf5ab565674b35a02673a50e3b21857c1a",
+    "split.json": "64b9529f9d847aef1cb2ffe492b161eed722873f914dbbed7f89378686c4f448"
+  },
+  "pandas": "3.0.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "preparation_through_issuance_seconds": 1.1135177000251133,
+  "protocol": "experiments/transformer-local-calibration-v1.md",
+  "python": "3.12.14",
+  "query_threshold": 0.8,
+  "scikit_learn": "1.9.1",
+  "seed": 63810,
+  "threads": 4,
+  "threshold_tolerance": 1e-12,
+  "torch": "2.14.1+cpu"
+}

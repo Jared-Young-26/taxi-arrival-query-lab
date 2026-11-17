@@ -12,6 +12,9 @@ MODEL_VERSION = "prefix-63810"
 STEM = "Prefix_transformer_63810"
 ISSUED_PATH = Path("outputs/attention/issued") / f"{STEM}.parquet"
 ATOMS_PATH = ISSUED_PATH.with_name(f"{STEM}_atoms.npz")
+XIAN_CITY = "Xi'an"
+XIAN_JOURNEY_PATH = "data/final/Xi_an_trips.parquet"
+XIAN_CONTEXT_PATH = "data/adaptive/Xi_an_checkpoints.parquet"
 
 
 def load_forecasts(root: Path, city: str, checkpoint_min: int | None = None,

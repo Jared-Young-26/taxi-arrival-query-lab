@@ -1,5 +1,9 @@
 # Decision log
 
+## 2026-11-17 - source-only classroom forecast retained
+
+- The [Xi’an v1 local-calibration run](../experiments/results/transformer-local-calibration-v1/README.md) passed coverage, long-trip coverage and selection-volume guardrails. It exceeded the preset Brier and interval-width limits at minute 8. Keep the source-only transformer as the demo default and present the intervention as exploratory evidence.
+
 ## 2026-11-17 - implementation begins
 
 - [Roadmap and UI concept](ROADMAP.md) are the working references. Implementation can proceed with available contributors, and teammates can pick up compatible issues as they join.
