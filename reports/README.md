@@ -1,3 +1,3 @@
 # Reports and writing
 
-Existing findings files are supporting evidence imported with the approved notebook, not competing project directions. The active roadmap is `docs/ROADMAP.md`. Use this folder for the team's final report and synthesis; retain unfavorable results and cite the registered reference keys.
+Existing findings files are supporting evidence imported with the approved notebook. Use the [active roadmap](../docs/ROADMAP.md), [forecast contract](../docs/DATA_CONTRACT.md), and [local-calibration protocol](../experiments/transformer-local-calibration-v1.md) for the final report and synthesis. Retain unfavorable results and cite the registered reference keys.

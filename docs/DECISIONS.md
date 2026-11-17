@@ -1,5 +1,12 @@
 # Decision log
 
+## 2026-11-17 - implementation begins
+
+- [Roadmap and UI concept](ROADMAP.md) are the working references. Implementation can proceed with available contributors, and teammates can pick up compatible issues as they join.
+- The first shared [forecast contract](DATA_CONTRACT.md) fixes the arrival event to recorded start + 13 minutes. Its Xi'an fixture uses the pinned source transformer and the same SQL store as the cohort CLI.
+- The final class experiment proceeds under the [exploratory local-calibration protocol](../experiments/transformer-local-calibration-v1.md) for the previously inspected Xi'an period. The 1,200/800 allocation and acceptance criteria were fixed before scoring the transformer intervention.
+- Keep the approved notebook and reading copy as provenance. Reproductions and generated fixtures belong under ignored `outputs/`.
+
 ## 2026-10-21 — official implementation repository
 
 - Owner reports that the group agreed to this direction and the professor approved it.

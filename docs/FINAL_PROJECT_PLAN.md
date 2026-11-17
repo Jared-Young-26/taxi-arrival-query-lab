@@ -1,5 +1,7 @@
 # Final project plan: Trustworthy Taxi Arrival Queries Across Cities
 
+The [implementation roadmap and UI concept](ROADMAP.md) track current work. The [forecast contract](DATA_CONTRACT.md) and the [versioned experiment protocol](../experiments/transformer-local-calibration-v1.md) record the shared implementation and evaluation decisions.
+
 ## 1. The project we are committing to
 
 **Given the GPS observations of a taxi journey so far and a supplied destination, estimate its remaining travel time as a probability distribution. Use that distribution to answer arrival-deadline queries, and investigate whether the answers remain trustworthy across trip lengths and cities as observations change.**

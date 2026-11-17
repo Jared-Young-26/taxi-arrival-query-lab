@@ -1,6 +1,7 @@
 """Atomic versioned state/atom/cache storage for a fixed deadline contract."""
 import math
 import sqlite3
+from .contracts import DEFAULT_MINIMUM_PROBABILITY, THRESHOLD_TOLERANCE, IssuedForecast
 from .probability import ArrivalDistribution
 
 
@@ -40,7 +41,17 @@ class ArrivalStore:
             self.connection.execute('INSERT OR REPLACE INTO cache VALUES(?,?,?,?,?,?)',
                 (trip_id,version,deadline_min,raw,float(calibrated_probability),calibration_version))
 
-    def select(self, deadline_min, minimum_probability=.8):
+    def replace_forecast(self, forecast: IssuedForecast):
+        """Store a forecast using the event contract attached to its type."""
+        self.replace(
+            trip_id=forecast.trip_id, city=forecast.city, version=forecast.version,
+            checkpoint_min=forecast.checkpoint_min, distribution=forecast.distribution,
+            deadline_min=forecast.remaining_deadline_min,
+            calibrated_probability=forecast.calibrated_probability,
+            calibration_version=forecast.calibration_version,
+        )
+
+    def select(self, deadline_min, minimum_probability=DEFAULT_MINIMUM_PROBABILITY):
         if not 0 <= minimum_probability <= 1:
             raise ValueError('Minimum probability must be in [0,1]')
         return self.connection.execute('''
@@ -48,7 +59,7 @@ class ArrivalStore:
             FROM states s JOIN cache c ON s.trip_id=c.trip_id AND s.version=c.version
             WHERE c.deadline_min=? AND c.calibrated_probability>=?
             ORDER BY c.calibrated_probability DESC,s.trip_id
-            ''', (deadline_min,minimum_probability-1e-12)).fetchall()
+            ''', (deadline_min, minimum_probability - THRESHOLD_TOLERANCE)).fetchall()
 
     def close(self):
         self.connection.close()
