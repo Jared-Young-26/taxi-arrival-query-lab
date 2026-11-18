@@ -1,5 +1,9 @@
 # Decision log
 
+## 2026-11-17 - fresh incremental replay
+
+- The [Xi’an clocked replay benchmark](../experiments/results/replay-benchmark-v1/README.md) verified direct/cache parity and identical fresh bulk and incremental answers. Incremental refresh at each tick used 68.1% fewer forecast writes. Keep it as the replay default and show delays as a benchmark comparison.
+
 ## 2026-11-17 - source-only classroom forecast retained
 
 - The [Xi’an v1 local-calibration run](../experiments/results/transformer-local-calibration-v1/README.md) passed coverage, long-trip coverage and selection-volume guardrails. It exceeded the preset Brier and interval-width limits at minute 8. Keep the source-only transformer as the demo default and present the intervention as exploratory evidence.

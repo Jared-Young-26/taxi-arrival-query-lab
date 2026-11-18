@@ -11,6 +11,7 @@ from .baseline import (ATOMS_PATH, ISSUED_PATH, XIAN_CITY, XIAN_CONTEXT_PATH,
                        XIAN_JOURNEY_PATH, load_forecasts)
 from .contracts import CHECKPOINTS, DEFAULT_MINIMUM_PROBABILITY, EVENT_ID
 from .features import prefix_tokens
+from .replay import ReplayClock
 from .store import ArrivalStore
 
 
@@ -49,6 +50,7 @@ def replay_fixture(root: Path, *, verify_inference: bool = False) -> dict:
 
     output = []
     store = ArrivalStore()
+    replay = ReplayClock(store)
     try:
         for forecast in forecasts:
             checkpoint = forecast.checkpoint_min
@@ -86,12 +88,14 @@ def replay_fixture(root: Path, *, verify_inference: bool = False) -> dict:
                     [forecast.raw_probability, forecast.calibrated_probability],
                     rtol=0, atol=1e-10,
                 )
-            store.replace_forecast(forecast)
-            selected = store.select(forecast.remaining_deadline_min)
+            replay.advance(forecast.issued_at_utc, (forecast,))
+            answer, = replay.query(0)
+            selected = replay.query()
             output.append({
                 "checkpoint_min": checkpoint,
                 "issued_at_utc": forecast.issued_at_utc.isoformat(),
                 "deadline_remaining_min": forecast.remaining_deadline_min,
+                "forecast_age_seconds": answer.forecast_age_seconds,
                 "forecast_version": forecast.version,
                 "calibration_version": forecast.calibration_version,
                 "observed_gps": [

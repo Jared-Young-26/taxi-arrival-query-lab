@@ -7,3 +7,5 @@ The root protocol JSONs preserve historical definitions used by the approved not
 Current protocol: [Xi'an local calibration of the frozen prefix transformer](transformer-local-calibration-v1.md).
 
 The [v1 results and reproduction command](results/transformer-local-calibration-v1/README.md) include all three checkpoints, paired-day estimates, fitted parameters and artifact hashes.
+
+The [recorded replay benchmark](results/replay-benchmark-v1/README.md) compares fresh bulk, fresh incremental and delayed SQLite refresh using the source-only transformer forecasts.

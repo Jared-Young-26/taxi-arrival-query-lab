@@ -1,10 +1,12 @@
 """Read the outcome-free, pinned prefix-transformer forecast snapshot."""
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from .contracts import IssuedForecast
+from .contracts import CHECKPOINTS, IssuedForecast
 from .probability import ArrivalDistribution
 
 
@@ -15,6 +17,28 @@ ATOMS_PATH = ISSUED_PATH.with_name(f"{STEM}_atoms.npz")
 XIAN_CITY = "Xi'an"
 XIAN_JOURNEY_PATH = "data/final/Xi_an_trips.parquet"
 XIAN_CONTEXT_PATH = "data/adaptive/Xi_an_checkpoints.parquet"
+SOURCE_CALIBRATOR_PATH = "outputs/attention/models/source_calibrators.joblib"
+
+
+def source_calibration_version(checkpoint):
+    return f"source-isotonic-{MODEL_VERSION}-checkpoint{checkpoint}-start13"
+
+
+def load_event_calibrators(root: Path):
+    """Load trusted, manifest-pinned event mappings keyed by issued version."""
+    import joblib
+
+    path = root / SOURCE_CALIBRATOR_PATH
+    manifest = json.loads((root / "data/manifest.json").read_text(encoding="utf-8"))
+    expected = next(item["sha256"] for bundle in manifest["bundles"] if bundle["group"] == "evidence"
+                    for item in bundle["files"] if item["path"] == SOURCE_CALIBRATOR_PATH)
+    with path.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+            raise ValueError("Source calibrators do not match the pinned evidence release")
+        stream.seek(0)
+        calibrators = joblib.load(stream)
+    return {source_calibration_version(point): calibrators[("Prefix transformer", 63810, point)][1].predict
+            for point in CHECKPOINTS}
 
 
 def load_forecasts(root: Path, city: str, checkpoint_min: int | None = None,
@@ -45,7 +69,7 @@ def load_forecasts(root: Path, city: str, checkpoint_min: int | None = None,
         forecasts.append(IssuedForecast(
             trip_id=row.trip_id, city=row.city, checkpoint_min=row.elapsed_min,
             issued_at_utc=row.prediction_utc.to_pydatetime(), model_version=MODEL_VERSION,
-            version=version, calibration_version=f"source-isotonic-{version}-start13",
+            version=version, calibration_version=source_calibration_version(row.elapsed_min),
             distribution=ArrivalDistribution(tuple(map(float, time_atoms)), tuple(map(float, probability_masses))),
             median_min=float(row.eta_min), interval_low_min=float(row.low),
             interval_high_min=float(row.high), calibrated_probability=float(row.prob),
