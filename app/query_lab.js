@@ -171,11 +171,16 @@ function start(data) {
   const settings = () => ({
     elapsed: data.checkpoints[step], deadline: Number(deadline.value), mode: mode.value,
     minimum: Number(threshold.value) / 100, tolerance: data.tolerance, masses: data.masses,
+    grid: data.researchCurve?.deadlines,
   });
   const block = () => cohort.steps[data.checkpoints[step]];
 
   function loadCity(city, initial) {
     cohort = data.cohorts[city];
+    const research = city === data.researchCurve?.city;
+    $("research-mode").hidden = !research;
+    $("research-mode").disabled = !research;
+    if (!research && mode.value === "research") mode.value = "calibrated";
     indices = new Map(cohort.ids.map((id, i) => [id, i]));
     cases = Object.keys(data.cases).filter((id) => id.startsWith(city + ":"));
     trip = initial ?? cases[0];
@@ -222,10 +227,11 @@ function start(data) {
       show("joint-summary", "Choose one to three distinct journeys.");
       return;
     }
-    const {elapsed, deadline: end, mode: probabilityMode} = settings();
+    const {elapsed, deadline: end, mode: probabilityMode, grid} = settings();
     const probabilities = selected.map((id) => {
       const i = indices.get(id);
-      return probabilityMode === "calibrated" ? block().p[i] : QueryMath.cdf(block().a[i], data.masses, end - elapsed);
+      const raw = QueryMath.cdf(block().a[i], data.masses, end - elapsed);
+      return QueryMath.probabilityAt(block(), i, raw, probabilityMode, end, grid);
     });
     const count = QueryMath.arrivalCount(probabilities);
     show("joint-summary", probabilities.map(pct).join(" + ") + " gives E[K] = " + decimal(count.expectation) + " arrivals.");
@@ -238,6 +244,10 @@ function start(data) {
     const query = settings(), city = $("city").value, startAt = page * 12;
     const generation = ++requestVersion;
     render(results.slice(startAt, startAt + 12), results.length);
+    if (query.mode === "research") {
+      show("query-source", "Source · Offline research deadline curve");
+      return;
+    }
     show("query-source", sqlite ? "Using offline snapshot while SQLite answers." : "Source · Offline issued snapshot");
     if (!sqlite) return;
     const params = new URLSearchParams({city, checkpoint: query.elapsed, deadline: query.deadline,
@@ -269,19 +279,26 @@ function start(data) {
 
   function update() {
     const current = data.cases[trip].steps[step], {elapsed, minimum, tolerance} = settings();
-    if (mode.value === "calibrated") deadline.value = String(data.deadline);
-    deadline.disabled = mode.value === "calibrated";
+    const calibrated = mode.value === "calibrated", research = mode.value === "research";
+    const grid = data.researchCurve?.deadlines;
+    const min = research ? grid[0] : 9, max = research ? grid.at(-1) : 60;
+    deadline.min = String(min);
+    deadline.max = String(max);
+    deadline.value = String(calibrated ? data.deadline :
+      Math.max(min, Math.min(max, Number(deadline.value) || data.deadline)));
+    deadline.disabled = calibrated;
     const query = settings(), cutoff = query.deadline - elapsed, index = indices.get(trip);
     const atoms = block().a[index], raw = QueryMath.cdf(atoms, data.masses, cutoff);
-    const calibrated = mode.value === "calibrated";
-    const probability = calibrated ? block().p[index] : raw;
+    const probability = QueryMath.probabilityAt(block(), index, raw, query.mode, query.deadline, grid);
     const included = probability >= minimum - tolerance;
     $("scrub").value = String(step);
     $("scrub").setAttribute("aria-valuetext", "Minute " + elapsed);
     checkpointButtons.forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.minute) === elapsed)));
     show("probability", pct(probability));
     show("decision", included ? "Included at " + pct(minimum) : "Excluded at " + pct(minimum));
-    show("event", (calibrated ? "Calibrated fixed event" : "Raw deadline event") + " · start + " +
+    const event = research ? (grid.includes(query.deadline) ? "Research calibration" : "Interpolated research estimate")
+      : calibrated ? "Calibrated fixed event" : "Raw deadline event";
+    show("event", event + " · start + " +
          query.deadline + " min · " + cutoff + " min remaining");
     show("interval", "Median " + current.median.toFixed(2) + " min · nominal 80% interval " +
          current.interval.map((n) => n.toFixed(2)).join("–") + " min");
@@ -289,7 +306,8 @@ function start(data) {
     show("context", "Own-city weather at issue hour · " + current.weather[0] + " °C · " + current.weather[1] +
          " mm rain · " + current.weather[2] + " km/h wind");
     show("version", current.version + " · issued " + utc(current.issued) + " · age 0 s · " +
-         (calibrated ? current.calibration + " · deadline " + utc(data.cases[trip].deadline) : "direct atom sum"));
+         (research ? data.researchCurve.version :
+           calibrated ? current.calibration + " · deadline " + utc(data.cases[trip].deadline) : "direct atom sum"));
     show("raw-summary", "F(" + cutoff + ") = " + pct(raw) + " before event calibration.");
     show("threshold-label", pct(minimum));
     rows($("tokens"), current.tokens.map((row) => row.map(decimal)));
@@ -300,7 +318,8 @@ function start(data) {
     const fixed = QueryMath.cdf(atoms, data.masses, data.deadline - elapsed);
     show("calibration-math", "For start + 13 min, checkpoint-specific g(F(" + (data.deadline - elapsed) + ")) = g(" +
          pct(fixed) + ") = " + pct(QueryMath.calibrate(fixed, knots)) +
-         ". Other deadlines use the raw finite CDF.");
+         (research ? ". The research curve fits separate maps, projects them onto a nondecreasing curve, and interpolates between fitted deadlines."
+           : ". Raw mode sums the finite CDF for any supported deadline."));
     $("reveal").disabled = step !== data.checkpoints.length - 1;
     $("reveal").setAttribute("aria-expanded", String(Boolean(outcome)));
     show("reveal", outcome ? "Hide recorded arrival" : "Reveal recorded arrival");
@@ -310,7 +329,9 @@ function start(data) {
          " s after start). " + (outcome.seconds <= query.deadline * 60 ? "Deadline met." : "Deadline missed.") : "");
     results = QueryMath.query({...query, ids: cohort.ids, block: block()});
     page = 0;
-    show("query-explanation", calibrated
+    show("query-explanation", research
+      ? "WHERE checkpoint = " + elapsed + " AND research_curve_at(" + query.deadline + ") >= " + minimum.toFixed(2)
+      : calibrated
       ? "WHERE checkpoint = " + elapsed + " AND calibrated_start_plus_13_probability >= " + minimum.toFixed(2)
       : "WHERE checkpoint = " + elapsed + " AND SUM(mass WHERE atom_minutes <= " + cutoff + ") >= " + minimum.toFixed(2));
     drawPage();
@@ -334,10 +355,7 @@ function start(data) {
   });
   listen("mode", "change", update);
   listen("threshold", "input", update);
-  listen("deadline", "change", () => {
-    deadline.value = String(Math.max(9, Math.min(60, Number(deadline.value) || data.deadline)));
-    update();
-  });
+  listen("deadline", "change", update);
   listen("reveal", "click", () => {
     if ($("reveal").disabled) return;
     outcome = outcome ? null : JSON.parse($("outcome-data").textContent)[trip];

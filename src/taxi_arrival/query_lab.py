@@ -36,6 +36,9 @@ def browse_evidence(root):
         "Earlier SQLite query timings": "outputs/final/query_benchmarks.csv",
         "Xi’an limited local calibration (transformer)": "experiments/results/transformer-local-calibration-v1/metrics.csv",
         "Xi’an calibration paired-day intervals": "experiments/results/transformer-local-calibration-v1/bootstrap.csv",
+        "Transformer weather ablation": "experiments/results/eta-reliability-v2/weather_metrics.csv",
+        "Difficulty-aware intervals": "experiments/results/eta-reliability-v2/interval_metrics.csv",
+        "Multi-deadline calibration": "experiments/results/eta-reliability-v2/deadline_metrics.csv",
         "Xi’an replay update and query benchmark (transformer)": "experiments/results/replay-benchmark-v1/policies.csv",
         "Weather-on/off matched ablation (trees)": "experiments/results/weather-ablation-v1/metrics.csv",
         "Paired forecast scoring audit (transformer)": "experiments/results/paired-evaluation-v1/metrics.csv",
@@ -197,7 +200,7 @@ def audit_sqlite(root, cohorts, masses):
     return results
 
 
-def build(root, output, *, verify_inference=False):
+def build(root, output, *, verify_inference=False, research_calibration=None):
     from .baseline import source_calibration_version
 
     mappings = load_event_calibrators(root)
@@ -220,6 +223,14 @@ def build(root, output, *, verify_inference=False):
         "cohorts": cohorts, "cases": cases, "tables": browse_evidence(root),
         "figures": {title: image for _, title, image in notebook_figures(root)}, "counts": counts,
     }
+    if research_calibration is not None:
+        from .calibration.curves import DeadlineCurve
+
+        curve = DeadlineCurve.load(research_calibration)
+        research = curve.payload()
+        payload["researchCurve"] = {key: research[key] for key in ("city", "deadlines", "version")}
+        for minute, block in cohorts[research["city"]]["steps"].items():
+            block["research"] = curve.grid(np.asarray(block["a"]), np.asarray(masses), minute).tolist()
     source = root / "app"
     html = (source / "query_lab.html").read_text(encoding="utf-8")
     slots = {
@@ -237,6 +248,8 @@ def build(root, output, *, verify_inference=False):
     digest = hashlib.sha256(html.encode()).hexdigest()
     receipt = {"sha256": digest, "cpu_inference_verified": verify_inference,
                "replay_cases": len(cases), "counts_at_80_percent": counts}
+    if research_calibration is not None:
+        receipt["research_calibration_version"] = payload["researchCurve"]["version"]
     output.with_suffix(".json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
 
@@ -246,8 +259,10 @@ def main():
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--output", type=Path, default=Path("outputs/query-lab.html"))
     parser.add_argument("--verify-inference", action="store_true", help="Reissue every map checkpoint on CPU")
+    parser.add_argument("--research-calibration", type=Path, help="Opt in to the Xi'an deadline curve")
     args = parser.parse_args()
-    print(json.dumps(build(args.root, args.root / args.output, verify_inference=args.verify_inference), indent=2))
+    print(json.dumps(build(args.root, args.root / args.output, verify_inference=args.verify_inference,
+                           research_calibration=args.research_calibration), indent=2))
 
 
 if __name__ == "__main__":

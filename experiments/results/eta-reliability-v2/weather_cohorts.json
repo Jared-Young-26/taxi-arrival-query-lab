@@ -1,0 +1,114 @@
+{
+  "Porto": {
+    "train": {
+      "journeys": 2000,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 90
+      },
+      "first_day": "2014-01-01",
+      "last_day": "2014-01-17",
+      "ids_sha256": "849a493c355c26a71f69cae5c7b48c179007fc0cc37eb72c63c27b427aaae9c2"
+    },
+    "calibration": {
+      "journeys": 1500,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 73
+      },
+      "first_day": "2014-01-18",
+      "last_day": "2014-01-23",
+      "ids_sha256": "9a467a00527d7eb2af9f142c855dbe282821a6a61d2a159f769c442c170679e3"
+    },
+    "test": {
+      "journeys": 6417,
+      "rejected_while_sampling": {},
+      "first_day": "2014-01-24",
+      "last_day": "2014-01-31",
+      "ids_sha256": "fb4c27d07f959e6c14316591693ed0ab1efdfbd11c8bba1893cbffb31dbaa9bb"
+    }
+  },
+  "San Francisco": {
+    "train": {
+      "journeys": 2000,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 229,
+        "Insufficient observed rolling-window support": 62
+      },
+      "first_day": "2008-05-17",
+      "last_day": "2008-05-31",
+      "ids_sha256": "c360b189dc54109685ced94815822565a158ca38e7db530e103353c8ec9b8cfb"
+    },
+    "calibration": {
+      "journeys": 1500,
+      "rejected_while_sampling": {
+        "Insufficient observed rolling-window support": 49,
+        "Insufficient past-only prefix support": 155
+      },
+      "first_day": "2008-06-01",
+      "last_day": "2008-06-05",
+      "ids_sha256": "10e809ca68f4820e725a44178f0eae25e105f58a9d7dd3df8b1797424b26603e"
+    },
+    "test": {
+      "journeys": 6758,
+      "rejected_while_sampling": {},
+      "first_day": "2008-06-06",
+      "last_day": "2008-06-10",
+      "ids_sha256": "22ba6f38616e92aa2bb7e4781cfe2e14a720607f1c05ea2a86805017d2c7ded9"
+    }
+  },
+  "Chengdu": {
+    "train": {
+      "journeys": 2000,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 310,
+        "Insufficient observed rolling-window support": 45
+      },
+      "first_day": "2014-08-03",
+      "last_day": "2014-08-20",
+      "ids_sha256": "dcc611f59e52dbcec5aa55e9616106e207c036ead74464febd71d454bab26c12"
+    },
+    "calibration": {
+      "journeys": 504,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 78,
+        "Insufficient observed rolling-window support": 8
+      },
+      "first_day": "2014-08-21",
+      "last_day": "2014-08-25",
+      "ids_sha256": "b0ae28725fd5053bcd05caddf55f5ff24874ad33d0d817a4261324ce0fa9accf"
+    },
+    "test": {
+      "journeys": 109,
+      "rejected_while_sampling": {},
+      "first_day": "2014-08-26",
+      "last_day": "2014-08-30",
+      "ids_sha256": "388305db8cfd82b068d573ae7574ab86f3b298d7b61c8b8ca96d70a6d94d8db7"
+    }
+  },
+  "Xi'an": {
+    "train": {
+      "journeys": 2000,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 49
+      },
+      "first_day": "2018-10-01",
+      "last_day": "2018-10-08",
+      "ids_sha256": "9f6419fd940ccc673f5f170b793e674f1638425633aea286faf26bb188bb42db"
+    },
+    "calibration": {
+      "journeys": 1500,
+      "rejected_while_sampling": {
+        "Insufficient past-only prefix support": 38
+      },
+      "first_day": "2018-10-09",
+      "last_day": "2018-10-11",
+      "ids_sha256": "45fc5b7d6c52a7d9b446d0eebb51296084a402956c8e81fb221fe8a93b87d5ae"
+    },
+    "test": {
+      "journeys": 19730,
+      "rejected_while_sampling": {},
+      "first_day": "2018-10-12",
+      "last_day": "2018-10-15",
+      "ids_sha256": "94b6b11baaaf164aa7d2e1f1342538ce30433714f15c4c28cb9fb9ef2947eafa"
+    }
+  }
+}

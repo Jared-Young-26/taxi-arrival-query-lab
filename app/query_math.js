@@ -13,11 +13,20 @@ const QueryMath = (() => {
     return y[upper - 1] + weight * (y[upper] - y[upper - 1]);
   }
 
-  function query({ids, block, masses, elapsed, deadline, mode, minimum, tolerance}) {
+  function probabilityAt(block, index, raw, mode, deadline, grid) {
+    if (mode === "calibrated") return block.p[index];
+    if (mode !== "research") return raw;
+    if (!Number.isFinite(deadline) || deadline < grid[0] || deadline > grid.at(-1)) {
+      throw new RangeError("Deadline is outside the fitted research grid");
+    }
+    return calibrate(deadline, [grid, block.research[index]]);
+  }
+
+  function query({ids, block, masses, elapsed, deadline, mode, minimum, tolerance, grid}) {
     if (mode === "calibrated" && deadline !== 13) throw new Error("The fitted event ends at minute 13");
     return ids.map((id, i) => {
       const raw = cdf(block.a[i], masses, deadline - elapsed);
-      return {id, raw, probability: mode === "calibrated" ? block.p[i] : raw};
+      return {id, raw, probability: probabilityAt(block, i, raw, mode, deadline, grid)};
     }).filter((row) => row.probability >= minimum - tolerance)
       .sort((a, b) => b.probability - a.probability || (a.id < b.id ? -1 : Number(a.id > b.id)));
   }
@@ -40,7 +49,7 @@ const QueryMath = (() => {
       any: [Math.max(...probabilities), Math.min(1, expectation)]};
   }
 
-  return {cdf, calibrate, query, arrivalCount};
+  return {cdf, calibrate, probabilityAt, query, arrivalCount};
 })();
 
 if (typeof module !== "undefined") module.exports = QueryMath;

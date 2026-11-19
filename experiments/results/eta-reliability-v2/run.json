@@ -1,0 +1,37 @@
+{
+  "release": "v0.1.0",
+  "status": "exploratory",
+  "calibration_journeys": 800,
+  "evaluation_journeys": 19730,
+  "interval_forecasts": 236760,
+  "deadline_forecasts": 59190,
+  "evaluated_deadlines": [
+    10,
+    11.5,
+    13,
+    14.5,
+    16,
+    18.0,
+    20,
+    22.5,
+    25,
+    27.5,
+    30,
+    35.0,
+    40
+  ],
+  "monotonicity_violations": 0,
+  "input_hashes": {
+    "data/final/Xi_an_trips.parquet": "f68a65dadcfe98cd36b153d36c0aba54618c5dc8f34d44895a1b49307d3ce46c",
+    "data/adaptive/Xi_an_checkpoints.parquet": "7cd19b801ca1dc2ff9360baaceb0c323801ebc4a2880dd0a8b557ad3fd72ab12",
+    "outputs/attention/issued/Prefix_transformer_63810.parquet": "e945c569e8c4efb13333727dd33fb09884d6e23623ecd9fc89332e9c44e8fcda",
+    "outputs/attention/issued/Prefix_transformer_63810_atoms.npz": "05783fdc0b0a46eb95250945b738834453660facbb0f43d35bbe4486d0bcacf9",
+    "outputs/attention/models/normalization.joblib": "919cad13809bd505544f4a2004c3687be59d5ac30755bdd5f2029d9eb6ae99c5",
+    "outputs/attention/models/source_calibrators.joblib": "9e1744232b2a6953ccc372a62a1e315c3a873d0446724079e35ef71ae195e253",
+    "outputs/attention/models/Prefix_transformer_63810.pt": "f8c5398ef7ba6bf4a12feecc0024ebd55f51a2b639974a66dc859aa08adaa4a6",
+    "experiments/transformer-local-calibration-v1.md": "a1be61945a6c12de8c87176f1301c3d567619989ec74c472df1f6f3f229ae048",
+    "protocol.json": "8fcf303c75d0d3c18bdf9a32831151a59f576198de92069f12bdee97c953146a",
+    "attention_protocol.json": "c30926ca35e049a561fc74ee3816d10d2dfea91b353b2f90e1fca6e1f661e89d",
+    "experiments/eta-reliability-v2.md": "9fc8a5ded66906254cc3fcec8f5ed2c98b91fc5ddaa4bf23240d27c009532953"
+  }
+}

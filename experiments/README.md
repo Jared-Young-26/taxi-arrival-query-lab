@@ -14,4 +14,5 @@ The [recorded replay benchmark](results/replay-benchmark-v1/README.md) compares 
 - [Four raw-source reconstruction audits](results/raw-audit-v1/)
 - [Paired evaluation rebuilt from issued distributions](results/paired-evaluation-v1/)
 - [Weather ablation protocol](weather-ablation-v1.md) and [results](results/weather-ablation-v1/)
+- [ETA reliability follow-up protocol](eta-reliability-v2.md) and [results](results/eta-reliability-v2/) cover transformer weather, difficulty-aware intervals, and opt-in multi-deadline calibration.
 
