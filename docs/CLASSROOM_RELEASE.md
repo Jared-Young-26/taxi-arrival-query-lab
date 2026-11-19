@@ -1,0 +1,80 @@
+# Four-city Query Lab classroom release
+
+## Build and verify
+
+From the repository root with Python 3.12 and the [pinned environment and evidence](SETUP.md):
+
+```sh
+python scripts/fetch_data.py --bundle evidence --verify-only
+python -m taxi_arrival.query_lab --verify-inference
+python -m taxi_arrival.classroom_demo --verify-inference
+python -m unittest discover -s tests -v
+node --test tests/classroom_demo.test.cjs tests/query_lab.test.cjs
+```
+
+Open `outputs/query-lab.html` from the extracted submission or build directory. It reads no network resources. Use `outputs/query-lab-classroom.html` as the minimal offline fallback and identify the source transformer as the displayed model. The approved [notebook](../notebooks/00_final_project.ipynb) retains its eleven original figure groups, and the [companion notebook](../notebooks/01_four_city_query_lab.ipynb) works through the new calculations and evidence.
+
+For a live local SQLite query against the pinned forecasts, build the HTML and run `python -m taxi_arrival.query_service` from the restored checkout. Open `http://127.0.0.1:8000`. The ranked list labels its SQLite source. If the service cannot answer, it uses the same bundled snapshot and labels the fallback. The SQLite service uses the same raw and calibrated query methods as the integration audit.
+
+The four-city builder aligns all 99,042 saved states to their atom arrays. It verifies raw and calibrated fixed-event probabilities, checks the fitted normalizer IDs against source train roles, and reissues all 60 mapped checkpoint forecasts on CPU with `--verify-inference`. All 60 token matrices matched the approved notebook within 1e-6, with identical masks. At the 80% threshold, SQLite returns the same selected IDs as the exported fixture, and its raw probabilities at the two benchmark deadlines agree within 1e-12. A [build receipt](../experiments/results/query-lab-verification.json) records the counts and output hash.
+
+| City | Paired journeys | Selected at 3 min | Selected at 5 min | Selected at 8 min |
+| --- | ---: | ---: | ---: | ---: |
+| Porto | 6,417 | 1,908 | 2,152 | 2,413 |
+| San Francisco | 6,758 | 3,385 | 3,501 | 3,759 |
+| Chengdu | 109 | 44 | 46 | 57 |
+| Xi'an | 19,730 | 5,641 | 3,943 | 3,198 |
+
+## Walkthrough
+
+1. Start with Xi'an journey 95741, threshold 80%, and the fixed start-plus-13-minute event. At 3, 5 and 8 minutes, show the expanding GPS prefix and the fixed deadline.
+2. Follow the raw sums 85%, 55%, and 92.5% and calibrations 86.30%, 64.90%, and 92.19%. Open the atom table and explain the inclusive cutoff and the checkpoint-specific isotonic map. The query decision goes included, excluded, included.
+3. At minute 8 reveal the recorded arrival, 487 seconds after the start. Reopen the lab or press Reset and verify the reveal is hidden.
+4. Switch to Chengdu. At minute 3 and threshold 80%, the fixed event selects 44 of 109 paired journeys. Switch to raw at start plus 20 minutes. The same threshold selects 105. Explain the difference in deadline before comparing counts.
+5. Compare three displayed trips under the count query. The sum of their marginal probabilities is the expected count. Explain the independent-world assumption, then read the bounds for all or any arrivals.
+6. Open the reliability evidence and show the empty Chengdu long group, Xi'an interval coverage and width, and the freshness benchmark. The older tree, history, spatial and learned-refresh experiments retain their original cohorts and scope.
+
+## Report and slides
+
+The [LaTeX sources](../reports/final/) include the revised Sections 1–4, technical methods, visual walkthrough, linked experiments, conclusions, references, and the slide deck. Extract approved notebook figures before compiling:
+
+```sh
+python -m taxi_arrival.notebook_figures
+cd reports/final
+tectonic main.tex
+tectonic slides.tex
+```
+
+The presentation browser rehearsal and Canvas upload use the final extracted package. Confirm the group presentation slot and package size in the course's announcement. Check source terms before transferring original trajectory archives. The source [manifest](../data/manifest.json) and [restoration instructions](SETUP.md) identify exact release assets and hashes.
+
+Package from the repository checkout after rendering the report, slides, and the companion notebook HTML:
+
+```sh
+python -m nbconvert --to html --execute notebooks/01_four_city_query_lab.ipynb
+python scripts/package_classroom.py --report path/to/main.pdf --slides path/to/slides.pdf --notebook-html path/to/query_lab_notebook.html
+```
+
+The output ZIP contains the report and deck, both offline demos, the companion reading copy, sources, and an outcome-free derived dataset of all 99,042 issued states. Original provider archives are restored separately through the pinned manifest subject to their source terms.
+
+## Workstream verification
+
+| Issues | Evidence |
+| --- | --- |
+| #1 | Baseline execution and hashes are documented. Fresh teammate dependency installation and notebook execution remain open. |
+| #2–#4 | The contract, four raw adapters and weather joins, portable context, and past-only prefix features are exercised by the raw and replay audits. |
+| #5–#6 | The frozen CPU model reissues the mapped cases. The tree control remains a matched saved comparison. Independent scoring reproduces the frozen seed across four paired cohorts. |
+| #7–#8 | The frozen exploratory protocol and matched Xi'an local experiment record fit/calibration segregation, issued forecasts, and all acceptance criteria. |
+| #9–#10 | SQLite handles version replacement, expiry, completion, raw sums, and the cached fixed event. Replay costs and delayed-refresh disagreement are measured separately. |
+| #11 | The four-city interface exposes mapped journeys, cohort queries, probability calculations, retrospective reveal, and the evidence tables and figures. |
+| #12 | The offline build, walkthrough, fallback, and automated interaction checks are complete. The classroom browser rehearsal is open. |
+| #13 | The report, slides, companion notebook and derived-data archive are implemented. Final handoff depends on course packaging requirements and group review. |
+| #14 | The matched weather-on/off experiment is complete under its recorded exploratory protocol. |
+| #15 | The active tracker links the remaining handoff checks. |
+
+## Evidence
+
+- [Raw source rebuild and exclusion audit](../experiments/results/raw-audit-v1/)
+- [Independent paired evaluation and figures](../experiments/results/paired-evaluation-v1/)
+- [Xi'an local calibration](../experiments/results/transformer-local-calibration-v1/)
+- [Chronological replay and SQLite refresh](../experiments/results/replay-benchmark-v1/)
+- [Weather ablation](../experiments/results/weather-ablation-v1/)

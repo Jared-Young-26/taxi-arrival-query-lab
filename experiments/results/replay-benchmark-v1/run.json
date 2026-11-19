@@ -1,0 +1,52 @@
+{
+  "event_id": "arrival_by_start_plus_13m",
+  "threshold": 0.8,
+  "tolerance": 1e-12,
+  "input_sha256": {
+    "outputs/attention/issued/Prefix_transformer_63810.parquet": "e945c569e8c4efb13333727dd33fb09884d6e23623ecd9fc89332e9c44e8fcda",
+    "outputs/attention/issued/Prefix_transformer_63810_atoms.npz": "05783fdc0b0a46eb95250945b738834453660facbb0f43d35bbe4486d0bcacf9",
+    "outputs/attention/models/source_calibrators.joblib": "9e1744232b2a6953ccc372a62a1e315c3a873d0446724079e35ef71ae195e253",
+    "data/final/Xi_an_trips.parquet": "f68a65dadcfe98cd36b153d36c0aba54618c5dc8f34d44895a1b49307d3ce46c",
+    "data/adaptive/Xi_an_checkpoints.parquet": "7cd19b801ca1dc2ff9360baaceb0c323801ebc4a2880dd0a8b557ad3fd72ab12"
+  },
+  "evidence_release": "v0.1.0",
+  "journeys": 19730,
+  "issued_forecasts": 59190,
+  "tick_minutes": 1,
+  "refresh_minutes": {
+    "bulk_1m": 1,
+    "incremental_1m": 1,
+    "incremental_2m": 2,
+    "incremental_5m": 5
+  },
+  "first_tick_utc": "2018-10-11T16:06:00+00:00",
+  "last_tick_utc": "2018-10-15T16:05:00+00:00",
+  "warmups": 1,
+  "repeats": 3,
+  "sqlite": "3.53.1",
+  "python": "3.12.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 26 Model 8 Stepping 1, AuthenticAMD",
+  "model_sample": {
+    "sample_journeys": 256,
+    "checkpoint_forecasts_per_pass": 768,
+    "feature_load_and_prepare_ms_p50": 151.9721,
+    "batch_inference_ms_p50": 9.0631,
+    "feature_load_and_prepare_ms_trials": [
+      156.5838,
+      135.3317,
+      151.9721
+    ],
+    "batch_inference_ms_trials": [
+      10.5962,
+      7.1444,
+      9.0631
+    ],
+    "torch": "2.14.1+cpu",
+    "torch_threads": 4
+  },
+  "output_sha256": {
+    "policies.csv": "f035ec3f936ddcee3ae6615fb77e9fc32f2973caaa37c9e53367b769654a9377",
+    "refresh-tradeoff.svg": "08b9dde79a80a5206fbcb20b821873faf459e31b89305325318cc7677a26d282"
+  }
+}

@@ -36,9 +36,21 @@ Select the matching kernel and run `notebooks/00_final_project.ipynb` top-to-bot
 
 ## 3. Run or export
 
-From the installed environment, `python scripts/run_notebook.py` executes and exports. `python scripts/run_notebook.py --export-only` refreshes HTML after prose-only edits while preserving executed results. The exporter registers the interpreter actually used; do not copy a machine-specific kernel registration between computers.
+From the installed environment, `python scripts/run_notebook.py` executes and exports to `outputs/reproduction/`. `python scripts/run_notebook.py --export-only` renders the approved saved outputs there without executing the notebook. Both commands preserve the tracked notebook and reading copy. The exporter registers the interpreter actually used.
 
 The baseline uses local saved qualified data, frozen predictions and a fitted model. It recalculates metrics/figures, repeats one model inference and checks a database query. It does not download raw releases or retrain every historical comparison.
+
+For a smaller integration check, verify the evidence and run the cohort query and one-journey replay:
+
+```sh
+python scripts/fetch_data.py --bundle evidence --verify-only
+python -m taxi_arrival --city "Xi'an" --checkpoint 8 --minimum-probability 0.8 --limit 1
+python -m taxi_arrival.replay_fixture --verify-inference
+```
+
+The expected cohort result is 19,730 stored and 3,198 selected. The [fixture contract](DATA_CONTRACT.md#recorded-fixture) gives expected three-checkpoint results. On Windows, if the `py` launcher does not discover Python 3.12, use the qualified 3.12 interpreter path in the venv creation command. Validate it first with `python --version` if using the interpreter on PATH.
+
+For the four-city lab, follow the [classroom release runbook](CLASSROOM_RELEASE.md). The separate [companion notebook](../notebooks/01_four_city_query_lab.ipynb) exercises the raw CDF, fixed-event calibration, SQLite cohort queries, possible worlds, and evaluation.
 
 ## 4. Data choices and offline setup
 

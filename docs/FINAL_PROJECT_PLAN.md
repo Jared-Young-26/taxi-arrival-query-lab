@@ -1,5 +1,7 @@
 # Final project plan: Trustworthy Taxi Arrival Queries Across Cities
 
+The [implementation roadmap and UI concept](ROADMAP.md) track current work. The [forecast contract](DATA_CONTRACT.md) and the [versioned experiment protocol](../experiments/transformer-local-calibration-v1.md) record the shared implementation and evaluation decisions.
+
 ## 1. The project we are committing to
 
 **Given the GPS observations of a taxi journey so far and a supplied destination, estimate its remaining travel time as a probability distribution. Use that distribution to answer arrival-deadline queries, and investigate whether the answers remain trustworthy across trip lengths and cities as observations change.**
@@ -85,7 +87,7 @@ Use `Taxi_Journey_Transfer` as the canonical scratch project. The executed `note
 
 Each section should have commented runnable code, the relevant mathematical choice, a visual, an interpretation and a limitation. Conclusions must separate point accuracy, probabilistic reliability and query execution correctness.
 
-Extract reusable adapters, features, prediction/calibration, storage and query logic into modules. The notebook explains and runs the investigation; the application calls the same modules. Preserve saved protocols, issued forecast versions, reference keys and existing experiment results rather than silently rewriting them. Notebook consolidation is complete. Shared application-module extraction, the chosen-model/local-calibration integration and the Query Lab GUI remain implementation work.
+Reusable modules now implement source loading, features, frozen inference, calibration, storage and queries. The approved notebook retains its original results. The companion notebook and four-city application exercise the new work through those shared modules. The [classroom release](CLASSROOM_RELEASE.md) records verification and remaining handoff checks.
 
 ## 9. Delivery sequence and completion criteria
 

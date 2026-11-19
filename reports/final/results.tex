@@ -1,0 +1,120 @@
+\section{Proposed techniques}
+\subsection{Harmonization and observation-time features}
+Each source adapter yields a stable city-qualified episode ID, UTC and source-local timestamps, and ordered longitude and latitude fixes. After source-specific decoding, we reject impossible or unsupported episodes using the fixed geographic region, positive intervals with at most 120 seconds between observations, a 150 km/h maximum GPS jump speed, total duration between 6 and 60 minutes, and adequate prefix support. Porto uses a deterministic hash subsample. The Cabspotting and Chengdu adapters require an occupied run bracketed by observed empty states. Xi'an uses supplied segment identifiers and reads only plain numeric HDF arrays. Splits preserve complete journeys and remove those that cross fitting or calibration boundaries. The raw rebuild matched every pinned qualified ID, start, duration, and split assignment for all four cities.
+
+For a forecast issued at elapsed minute $s\in\{3,5,8\}$, let $u_j$ be the latest fix time at or before grid time $60j$ seconds, where $0\leq j\leq s$. We require at least three distinct observations and a maximum age $60j-u_j$ of 90 seconds. The model expresses the observed displacement in a coordinate frame whose first axis points from the start toward the supplied endpoint. Each token holds displacement along and across that axis, distance to the goal, segment speed, fix age, and elapsed fix time. A mask distinguishes padding from recorded positions. Portable context uses a separate rolling three-minute window and joins historical weather at the issue UTC hour and corresponding city. Features receive the supplied endpoint as a separate input and use positions only through the issue time.
+
+\subsection{From quantile regression to a finite CDF}
+The compact prefix transformer and histogram quantile tree controls predict 13 remaining-time quantiles. For a candidate estimate $t_\tau$ and actual remaining duration $y$, the quantile loss is
+\[
+\rho_\tau(y-t_\tau)=\max\{\tau(y-t_\tau),(\tau-1)(y-t_\tau)\}.
+\]
+We sort and clip the recorded outputs to the eligible remaining-time range. For adjacent quantile levels $\tau_j$ and $\tau_{j+1}$, set $b_j=(\tau_j+\tau_{j+1})/2$, with $b_0=0$ and $b_m=1$. The atom $t_j$ receives $w_j=b_j-b_{j-1}$. The weights sum to one. The raw probability for a remaining budget $d$ is
+\[
+F(d)=\sum_{j=1}^{m} w_j\ind[t_j\le d].
+\]
+Repeated atom coordinates contribute their combined mass. An atom at exactly $d$ contributes to the probability. The stored forecast is a discrete approximation to remaining time conditional on the observed inputs.
+
+For the fixed start-plus-13-minute event, the remaining budget is $d=13-s$. A checkpoint-specific isotonic mapping $g_s$ fitted on separate calibration journeys gives $p=g_s(F(13-s))$. The mapping interpolates between fitted knots and clips beyond the fitted range. Other deadlines use the raw finite CDF. Separately, we expand the central 80\% interval by a quantile of calibration residuals outside that interval. We report empirical coverage together with width under temporal and cross-city shift.
+
+\subsection{Threshold and possible-world count queries}
+The marginal threshold query returns journey $i$ when $p_i\geq\theta$ for the chosen deadline and model version. The database joins atoms to the active issued version. For the fixed event, it can use the cached calibrated value after checking version and clock eligibility. A direct query evaluates $F(d)$ from stored atoms, and then applies $g_s$ when the fixed calibrated event is requested.
+
+For selected journeys, define $K=\sum_i I_i$, where $I_i=\ind[T_i\leq d_i]$. Expectation $\mathbb{E}[K]=\sum_i p_i$ requires only the marginals. Under the explicit independence model, each subset of arrivals is one possible world. The generating polynomial
+\[
+G(z)=\prod_i((1-p_i)+p_i z)
+\]
+assigns probability $\Pr(K=k)=[z^k]G(z)$. The interface uses the equivalent recurrence $a'_{k}=a_k(1-p_i)+a_{k-1}p_i$, starting at $a_0=1$. For example, two marginal probabilities of 0.8 and 0.7 give independent probabilities of 0.06, 0.38, and 0.56 for zero, one, and two arrivals. Their expectation is 1.5. Without independence, $\Pr(K=2)$ can be anywhere from 0.50 to 0.70. Shared traffic and weather may create dependence. The lab exposes Fr\'echet lower and upper bounds for all and any arrivals using only the marginals.
+
+\section{Visual application and walkthrough}
+Query Lab runs from one offline HTML file. Choose Porto, San Francisco, Chengdu, or Xi'an and one of five mapped examples per city. In each city the ranked query table covers every paired held-out journey for the selected elapsed checkpoint. These cohort comparisons use relative journey time. The event-driven SQLite benchmark uses an actual historical UTC replay clock and retires observed completions and expired forecasts.
+
+\begin{enumerate}
+\item Open Xi'an journey 95741 at minute 3. With 10 minutes remaining in the fixed deadline budget, the raw atom sum is 85.00\% and the calibrated probability is 86.30\%. This meets the 80\% threshold.
+\item Move to minute 5. The raw and calibrated probabilities are 55.00\% and 64.90\%. The journey leaves the query.
+\item Move to minute 8. The raw and calibrated probabilities are 92.50\% and 92.19\%. The journey re-enters the query. Reveal the recorded arrival at 8 minutes 7 seconds after start, which meets the fixed deadline.
+\item Switch cities, adjust the threshold, or use a raw deadline. Inspect which atoms contribute, then compare the expected count and the independence-based possible worlds for up to three journeys.
+\item Open the research evidence. The notebook figures and searchable tables connect the walkthrough to cross-city, long-trip, adaptation, refresh and weather findings.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.93\linewidth]{05_map_to_probability.png}
+\caption{Approved notebook evidence connecting recorded GPS with the remaining-time distribution. An observed prefix and a supplied endpoint define the forecast inputs.}
+\end{figure}
+\FloatBarrier
+
+\section{Experimental evaluation}
+\subsection{Paired historical cohorts and evaluation metrics}
+The paired cohorts include 6,417 Porto, 6,758 San Francisco, 109 Chengdu, and 19,730 Xi'an voyages with evidence at all three checkpoints. Across the cohorts there are 33,014 distinct journeys and 99,042 issued forecast states. The Porto, San Francisco and Chengdu test roles are within the source cities for the displayed frozen transformer. Xi'an is the held-out city for that model. Separate city-rotation experiments in the notebook alter the fitting cities. The historical test dates, sampling and providers also differ across the four cities.
+
+For remaining-time point accuracy we compute $\frac1n\sum_i|\widehat{t}_{0.5,i}-y_i|$. For distribution accuracy we use
+\[
+\mathrm{CRPS}(F,y)=\sum_j w_j|t_j-y|-\tfrac12\sum_{j,k}w_jw_k|t_j-t_k|.
+\]
+Deadline Brier score is $\frac1n\sum_i(p_i-Y_i)^2$ with observed event indicator $Y_i$. The interval coverage is the share with $y$ between the calibrated bounds, and the width is the mean difference between the bounds. For the selected set, we report its size, empirical arrival fraction and mean predicted probability. Their difference measures the promise gap on that selection. The fixed long-trip subgroup is actual total duration of at least 23 minutes at all three checkpoints. An absent subgroup or empty selection produces undefined rates.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+City & Paired $n$ & Tree MAE & Prefix MAE & Prefix coverage & Brier & Selected \\
+\midrule
+Porto & 6,417 & 2.352 & 2.366 & 82.08\% & .10836 & 2,413 \\
+San Francisco & 6,758 & 1.541 & 1.543 & 78.75\% & .08762 & 3,759 \\
+Chengdu & 109 & 1.092 & 1.084 & 81.65\% & .08020 & 57 \\
+Xi'an & 19,730 & 4.431 & 3.904 & 72.98\% & .08445 & 3,198 \\
+\bottomrule
+\end{tabular}
+\caption{Matched minute-eight, seed 63810 evidence. MAE is in minutes. Coverage and Brier describe the prefix transformer. Selection uses threshold 0.8. The checkpoint tree control comes from the saved matched experiment.}
+\end{table}
+
+\textbf{H1, useful portable forecasts: partially supported.} Tree baselines remain competitive in the source cities. The minute-eight Xi'an MAE improves from 4.431 to 3.904 minutes from the checkpoint trees to the prefix transformer. Earlier weighting reduced Porto long-trip MAE with an overall accuracy cost in its own minute-three comparison. Three random initializations describe model variability. They are repetitions on the same city releases.
+
+\textbf{H2, reliably calibrated across cities and lengths: unsupported as a general claim.} At Xi'an minute eight, 3,198 selected transformer forecasts promised 92.51\% on average and observed 89.74\% success. Coverage for the 5,309 long Xi'an trips was only 47.05\%. Chengdu has an empty long-trip subgroup in this paired comparison. An actual journey of at least 23 minutes necessarily misses the start-plus-13-minute event, so a selected member of that retrospective subgroup is a false positive for this event.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.91\linewidth]{07_tail_and_reliability.png}
+\caption{Approved notebook results for Xi'an minute eight. Duration bands and probability bins expose reliability differences suppressed by overall MAE.}
+\end{figure}
+\FloatBarrier
+
+\subsection{Limited earlier Xi'an experience}
+Using the same 19,730 paired evaluation journeys, we compared frozen source inference, local interval/event calibration, and a residual shift followed by local calibration. The shift used 1,200 earlier completed Xi'an journeys. Both local arms used 800 separate calibration journeys. The runner saved all 177,570 outcome-free forecasts before scoring evaluation labels.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Method & All coverage & Long coverage & All width (min) & All Brier & Selected \\
+\midrule
+Frozen source & 72.98\% & 47.05\% & 9.54 & .08445 & 3,198 \\
+Local calibration & 77.18\% & 49.12\% & 10.10 & .08514 & 3,198 \\
+Residual shift + calibration & 78.04\% & 60.11\% & 11.39 & .08702 & 2,934 \\
+\bottomrule
+\end{tabular}
+\caption{Xi'an minute-eight intervention with 5,309 long journeys. All rows use the same issued-state and outcome keys across methods.}
+\end{table}
+
+\textbf{H3, modest local experience helps under the declared quality constraints: partially supported.} The full adjustment increased long-trip coverage by 13.05 percentage points. Overall Brier increased and mean width exceeded the 10\% increase limit. The run passed three of the five frozen criteria and the application uses the source forecast. The day-paired bootstrap reported a descriptive 95\% interval of +4.15 to +5.85 percentage points for the all-trip coverage improvement. Only four Xi'an test days were available.
+
+\subsection{Exactness, cost, and freshness}
+The app build compares calibrated selected IDs against SQLite in every city/checkpoint snapshot. It also verifies direct raw query IDs and values at the 13- and 20-minute elapsed deadlines. In a separate chronological Xi'an replay (19,730 journeys over 5,760 minute ticks), every direct/cache comparison agrees for matching active versions. Fresh incremental updates preserve every selection and reduce forecast writes from 184,245 to 58,722. Delaying refresh to every two or five minutes changes 3.06\% or 9.96\% of eligible journey-tick decisions, respectively. The denominator includes 184,245 eligible journey-ticks. Missing stale-policy forecasts count as unselected.
+
+For fresh incremental replay the local median update plus commit time was 0.291 ms, cached query plus fetch was 0.032 ms, and direct query plus fetch was 0.234 ms. The p95 values were 0.599, 0.063, and 0.441 ms respectively. A separate 256-journey batch measured median trajectory load and feature preparation of 151.97 ms and median inference of 9.06 ms for 768 checkpoint states. The benchmark uses a warm local SQLite database and a separate CPU inference timing pass.
+
+\textbf{H4, preserve fresh results with less maintenance: supported for the measured historical workload.} The cache agrees with direct calculations for the version it stores. A delayed version can disagree with a fresh answer even when its own cached arithmetic is exact.
+
+\subsection{Weather ablation and additional architectures}
+We fit independent weather-on and weather-off 13-quantile tree variants on identical source identities in four leave-one-city-out folds at minute three. Each variant has a separately fitted interval expansion and isotonic mapping on the same earlier source calibration identities. Historical weather was present for every qualified minute-three row. With weather, aggregate MAE decreased in Xi'an and Porto. Aggregate Brier rose in all cities. The Chengdu aggregate Brier was .33850 with weather compared with .14019 without it on 166 test journeys. The Chengdu tail was empty. City-point temperatures and precipitation are historical proxies, and provider and period differ across cities.
+
+The notebook also compares historical attention, spatial CNN/CBAM/U-Net architectures, and a learned refresh controller. These are separate experiments with their own matched cohorts and retention criteria. The spatial challenger and the tested refresh controller failed their declared joint retention criteria. The maintained app uses the compact prefix model and deterministic refresh.
+
+\section{Conclusion and future work}
+Finite atoms let us state and reproduce the exact probability calculation used in an arrival query. Our replay shows how additional observations change that calculation and the selected set. Across cohorts, point accuracy, calibration and query maintenance answer different scientific questions. Modest local adaptation improved interval coverage, with wider intervals and worse minute-eight Brier under the primary comparison. Fresh incremental storage saved writes while preserving the answer set in the measured historical workload.
+
+Future work should collect an untouched period with better documented source timing, use a larger Chengdu cohort, and test calibrated deadlines under a protocol fixed before examining outcomes. Dependence-aware count queries require evidence about which journeys share traffic events. Operational deployment would additionally require contemporaneous inputs, known destinations, and concurrency and latency measurements at deployment scale.
+
+\section*{Reproducibility}
+The repository's setup guide pins the evidence release, code, and validation commands. The frozen approved notebook preserves all eleven figure groups. The companion notebook reproduces the new four-city calculations, browser export and research tables. The release runbook lists the analysis boundaries and a presentation checklist. Raw source files retain their original terms and access constraints. The final package contains a source manifest and a pinned restoration procedure.

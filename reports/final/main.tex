@@ -1,0 +1,238 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype,graphicx}
+\usepackage{enumitem}
+\usepackage{placeins}
+\setlist{nosep,leftmargin=*}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\ind}{\mathbf{1}}
+\graphicspath{{../../outputs/approved-figures/}}
+\title{Trustworthy Taxi Arrival Queries Across Cities}
+\author{Jared Young \and Jaya Prakash \and Brandon Sainiak}
+\date{Fall 2026}
+\begin{document}
+\maketitle
+\noindent CS 63018/73018: Probabilistic Data Management\\
+Instructor: Xiang Lian\\
+Kent State University
+
+\begin{abstract}
+We use historical taxi GPS from Porto, San Francisco, Chengdu, and Xi'an to study how an estimated remaining-time distribution becomes an arrival-deadline query. The application replays an observed prefix with a supplied endpoint and ranks the eligible journeys by either the raw finite CDF or a calibrated fixed-event probability. We verify the implementation against SQLite over 99,042 issued historical states. The transferred source transformer remains undercovered on long Xi'an trips. Limited local experience improves interval coverage, with a cost in width and minute-eight event Brier score. Fresh incremental maintenance preserves selected IDs while reducing writes by 68.1\% in the measured Xi'an replay. The results distinguish forecast reliability, correctness of probability calculations, and freshness of the stored inputs.
+\end{abstract}
+
+\section{Introduction}
+A taxi arrival estimate is useful only if its uncertainty is understood. A prediction of ten minutes does not tell a passenger whether arriving within ten minutes is likely or merely possible. A passenger trying to reach a class, appointment, or connecting service needs a deadline-based answer. Similarly, a transportation analyst may want to identify journeys with at least an 80\% estimated chance of reaching their destinations within a specified time. These applications motivate an arrival-deadline query over uncertain remaining travel times.
+
+For example, consider two hypothetical forecasts with the same ten-minute mean. In the first, the remaining time is eight or twelve minutes with equal probability. In the second, it is two or eighteen minutes with equal probability. Both have the same point estimate, but their probabilities of arrival within twelve minutes are 1 and 0.5. A system retaining only the mean cannot distinguish these answers. A distribution of remaining times preserves the information needed to evaluate a deadline.
+
+The probability must also deserve the user's trust. Among many comparable predictions near 0.8, approximately 80\% should succeed if the probabilities are well calibrated. This empirical interpretation can fail when the model is applied to another city, a different historical period, or long journeys that are uncommon in its training data. Good average travel-time error can therefore coexist with overconfident arrival promises. Our project investigates these differences instead of evaluating prediction accuracy alone.
+
+Our submitted survey reviews uncertainty representations, possible-world semantics, evolving trajectory uncertainty, and methods for reducing probabilistic query costs~\cite{survey}. It emphasizes that a result's meaning depends on the event being measured, the representation of uncertainty, and the assumptions used in computation. We apply that perspective to a restricted temporal event: reaching a supplied destination before a deadline. This connects stochastic travel-time questions with the representation, storage, querying, and maintenance of uncertain records.
+
+The project asks: \emph{Can arrival-deadline probabilities remain trustworthy across cities and journey lengths, and can a database efficiently keep those answers current as observations change?} We study recorded journeys from Porto, San Francisco, Chengdu, and Xi'an, with historical weather matched to each journey's city and time. The application is a historical replay. For each recorded segment, we assume its endpoint is supplied as the destination; the model sees only the GPS prefix available at the forecast checkpoint. Later observations provide evaluation outcomes.
+
+The intended demonstration, Query Lab, will connect the observed journey, its remaining-time distribution, the probability of arrival before a deadline, and the journeys returned by a probability-threshold query. It will also show forecast age and reliability evidence. The contribution is an integrated investigation of probabilistic data management for arrival queries. We do not claim a new state-of-the-art travel-time architecture, future street-route recovery, or an operational taxi service.
+
+\section{Project Description}
+\subsection{Scope and processing pipeline}
+At a checkpoint within a journey, the system combines observed GPS movement, a supplied destination, clock information, and matching historical weather. A prediction model produces a distribution of remaining travel time. The database stores this distribution as nonnegative time alternatives with normalized probability masses, together with the forecast version. A query evaluates the probability of meeting a deadline and returns journeys whose probabilities meet a user-selected threshold.
+
+The pipeline is:
+\begin{center}
+\begin{tabular}{c}
+Recorded journey and matching weather\\
+$\downarrow$\\
+Past-only prefix and portable features\\
+$\downarrow$\\
+Remaining-time distribution and declared calibration\\
+$\downarrow$\\
+Versioned uncertain record and deadline query\\
+$\downarrow$\\
+Historical replay, reliability assessment, and cost measurement
+\end{tabular}
+\end{center}
+
+We compare quantile tree models with a compact transformer that encodes the observed GPS sequence. The tree models provide a simpler control; the transformer is the advanced baseline selected from the exploratory notebook. Both must use the same information boundary and comparable evaluation journeys. Model complexity alone is not a contribution or a reason for retention.
+
+We also investigate whether a limited amount of earlier completed local data can improve forecasts through residual correction and separate calibration. This differs from updating a forecast when a new GPS observation arrives. Within-journey updates change the available input, whereas learning between journeys uses outcomes that have become available after completion. The evaluation must keep these mechanisms distinct.
+
+Query Lab connects historical journey replay, probability queries, probability calculations, and an evidence explorer. The replay displays an observed prefix and supplied destination. The query view shows remaining-time summaries, deadline probabilities, qualifying journeys, and forecast versions. The evidence view compares reliability and processing costs by city and journey length. Later recorded GPS appears only after an explicit retrospective reveal.
+
+\subsection{Challenges and intended technical contributions}
+The project combines three linked research questions:
+\begin{enumerate}
+\item \textbf{Reliability across cities and journey lengths.} Do simple trees and the observed-prefix transformer provide useful point forecasts and credible arrival probabilities? We examine overall performance and a fixed long-trip subgroup separately.
+\item \textbf{Value of limited local experience.} Can a fixed budget of earlier completed local journeys improve reliability without hiding long-trip failures, widening intervals excessively, or reducing the selected set to an unhelpful size?
+\item \textbf{Efficient maintenance of probability queries.} Can versioned storage and incremental updates preserve the answers of fresh direct computation while reducing writes or processing cost? What errors arise when refreshes are delayed?
+\end{enumerate}
+
+The contributions are a common journey representation with explicit provenance, finite-distribution arrival-query semantics, a controlled reliability study, and a versioned query prototype. Separate measurements report feature preparation, inference, updates, and query execution.
+
+The main technical difficulties are differences in source episode definitions and sampling, city and time shift, rare long journeys, leakage from future observations, event-specific calibration, and stale or mismatched forecast versions. A faster query is useful only when it answers the declared event from a consistent record. An exact answer over a finite forecast is useful only when users can also inspect the forecast's empirical reliability.
+
+\subsection{Reproduced baseline and implementation}
+The repository contains an exploratory notebook, source manifests, saved forecasts and calibrators, and reusable Python modules for finite distributions and a versioned SQLite store. On October 21, 2026, we reran all 20 code cells of the baseline notebook without execution errors in an isolated kernel using the existing project dependencies. The run preserved the approved notebook source and used saved model artifacts. It did not retrain the models or test a fresh dependency installation.
+
+We also ran the command-line query over 19,730 saved Xi'an forecasts issued at minute eight. The query returned 3,198 forecasts with an estimated probability of at least 0.80 for arrival by minute thirteen. This count shows how many forecasts met the threshold. Observed arrivals are needed to assess reliability. The notebook compares forecasts for that same deadline at elapsed minutes three, five, and eight.
+
+The implementation includes qualified and raw source loaders, shared prefix features, frozen CPU inference, a fixed local-calibration experiment on the transformer, versioned SQLite replay, and the offline four-city Query Lab. The earlier tree adaptation, spatial models, and refresh-control experiments remain separately identified supporting evidence.
+
+All four current city releases have informed the project. The report treats all results on these releases as exploratory. Confirmation would require a compatible new period or city and a protocol fixed before inspecting its outcomes.
+
+\subsection{Team workload distribution}
+The group consists of Jared Young, Jaya Prakash, and Brandon Sainiak, as listed in the submitted survey. Individual ownership has not yet been assigned in the repository. Table~\ref{tab:work} proposes the work packages for team review; it records deliverables without assigning unconfirmed responsibilities.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.25\linewidth}X@{}}
+\toprule
+Work package & Deliverables and review responsibility\\
+\midrule
+Data and provenance & Maintain adapters, source and cleaning records, weather alignment, and chronological journey partitions.\\
+Models and calibration & Compare trees and transformer; implement fixed local correction and independent calibration; report city and long-trip reliability.\\
+Database and benchmarks & Maintain versioned atoms and cached event probabilities; verify answer agreement; measure freshness and processing costs.\\
+Interface and report & Integrate historical replay, query and evidence views; reconcile report claims with notebook outputs and prepare the demonstration.\\
+\bottomrule
+\end{tabularx}
+\caption{Proposed work packages. Owners and workload shares remain to be agreed by the three members; packages may be combined or shared.}
+\label{tab:work}
+\end{table}
+
+\FloatBarrier
+\section{Background}
+\subsection{Connection to the submitted reading survey}
+The submitted survey distinguishes uncertainty in existence, location, and trajectories, and explains why these forms require different models~\cite{survey,p11,p25}. In our benchmark, journey membership is observed; the uncertain quantity is remaining time to the supplied endpoint. We do not interpret a forecast mass as the probability that a taxi exists or as a full probability distribution over future road paths.
+
+Probabilistic-data foundations relate query results to events over uncertain instances~\cite{p31,p12}. In our finite representation, each possible remaining time is an alternative state of one forecast. Summing the masses of states satisfying a deadline yields its raw event probability. This restricted event can be evaluated without constructing the joint possible worlds of all journeys. Since selection uses each journey's marginal probability separately, it does not require an assumption that journeys are mutually independent. Joint fleet events would require additional dependence modeling.
+
+The survey's discussion of evolving trajectory uncertainty and spatiotemporal indexing motivates maintaining records as observations change~\cite{p3,p17}. Stochastic routing provides a close application connection through arrival within a time budget~\cite{p4}. Our problem assumes a destination and predicts remaining time from an observed prefix; it does not choose a route or reproduce the routing algorithm. Likewise, an ordinary SQLite index in this prototype does not inherit the pruning guarantees of specialized uncertain spatial indexes. Visual uncertain-trajectory queries motivate presenting the event and its supporting observations clearly~\cite{p26}.
+
+This project develops the survey's themes of evolving uncertainty, query-level reliability, and reproducible evaluation. The survey also discusses similarity joins as an open direction, but our chosen project is the arrival-deadline task described in Homework~4 and the current project plan.
+
+\subsection{Coverage of the surveyed literature}
+The full set of 31 references from our submitted survey is retained here. The following groups explain their relationship to this project; they are background and design precedents, not a list of algorithms implemented by the prototype.
+
+\paragraph{Spatial events and query semantics.}
+Dai et al. and Yiu et al. study probabilistic spatial queries under existential uncertainty~\cite{p13,p5}. Bernad et al. and Li and Wang address uncertain range queries~\cite{p7,p23}. Nearest-neighbor work includes probabilistic Voronoi diagrams for moving queries, reverse-nearest-neighbor processing, and geometric searching under uncertainty~\cite{p6,p14,p22}. Pei et al. define probabilistic skyline membership~\cite{p21}. These works show why threshold membership, nearest-neighbor probability, and nondominance probability require their own events. Our selection uses the arrival event in Section~4; it does not rank complete possible-world answers.
+
+\paragraph{Time dependence and evolving observations.}
+Zhang et al. index uncertain moving objects for predictive queries~\cite{p1}. Jeung et al. model evolving trajectory uncertainty, while Emrich et al. study uncertain spatiotemporal indexing and querying~\cite{p3,p17,p24}. Road-network range queries and nearest-neighbor queries over uncertain trajectories further illustrate the importance of temporal and network assumptions~\cite{p15,p16}. These studies motivate explicit observation cutoffs, forecast refreshes, and clearly scoped event definitions. Our time atoms describe alternative remaining times for one issued forecast; they are not independent positions along a sampled future route.
+
+\paragraph{Trajectory similarity and representation.}
+Guo et al.'s UTSM accounts for uncertainty in trajectory similarity, and Zhang et al. study contact similarity~\cite{p2,p10}. Li et al. investigate compression of uncertain road-network trajectories~\cite{p8}. Schubert et al. and Liu et al. address clustering uncertain data and representative possible worlds~\cite{p18,p19}. These methods serve different tasks, but share a useful lesson: a representation that preserves similarity, reconstruction, or cluster membership need not preserve an arrival probability. We therefore evaluate the finite time representation through the deadline events it supports.
+
+\paragraph{Aggregates and computational savings.}
+Z\"ufle studies probabilistic counting through generating functions; Wang et al. study approximate aggregate spatial queries; and Abdullah et al. develop range-counting coresets~\cite{p9,p20,p30}. Their summaries and guarantees apply to their stated statistics. Our baseline computes each journey's marginal deadline probability by finite summation. Caching that value is a maintenance strategy, not a claim to reproduce those aggregate algorithms. Any later approximation must be checked against the direct answer for the same event.
+
+\paragraph{Quality interfaces and optimization.}
+The overview by Z\"ufle and spatial-data-quality survey by Li et al. motivate recording uncertainty sources, missingness, and source limitations~\cite{p11,p25}. Region-query taxonomies and spatial-relationship design clarify the underlying predicates~\cite{p27,p28}, while Huang et al. motivate interactive exploration of uncertain trajectories~\cite{p26}. Zhang and Eldawy survey learning for spatial query optimization~\cite{p29}. That distinction between learning a processing strategy and learning an uncertain answer is relevant here: a faster execution plan does not establish forecast calibration. Combined with stochastic routing~\cite{p4} and probabilistic-data foundations~\cite{p12,p31}, this literature supports our focus on a declared event, explicit uncertainty, reliability, and maintenance cost.
+
+\subsection{Travel-time learning and reliability}
+DeepTTE provides a precedent for learning travel time from trajectory data~\cite{p33}, while MetaTTE studies multi-city travel-time estimation~\cite{p34}. These motivate learned trajectory representations and transfer across cities. Their reported scores are not directly comparable with ours because the task, information available, cohorts, and evaluation protocols differ. Our transformer uses the attention mechanism as an established sequence-model component~\cite{p56}; it encodes only observations available at the checkpoint.
+
+Continuous-duration imbalance motivates evaluating long journeys explicitly~\cite{p32}. Aggregate error can be dominated by more frequent short journeys. Training weights are a possible controlled comparison, but evaluation will retain the natural journey distribution and separately report the long-trip subgroup.
+
+Conformalized quantile regression motivates interval calibration using held-out residuals~\cite{p35}. However, chronological and city shift can violate the assumptions needed for standard coverage guarantees. We therefore assess interval coverage empirically alongside interval width. Event calibration addresses a different object: the probability of one declared deadline event. Calibrating that probability does not establish calibration of the entire remaining-time distribution or of arbitrary deadlines. Adaptive conformal inference is relevant background on changing distributions~\cite{p36}, but the project does not claim to reproduce that algorithm or inherit its guarantees.
+
+\subsection{Datasets and context}
+Table~\ref{tab:data} summarizes the existing historical cohorts. Source-specific episode construction remains part of the data contract; harmonizing columns does not make the sources identical.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth}p{0.20\linewidth}X@{}}
+\toprule
+City & Retained period & Source and interpretation\\
+\midrule
+Porto & January 2014 & Published taxi-trip polylines with 15-second GPS samples~\cite{p38}.\\
+San Francisco & May--June 2008 & Cabspotting GPS and occupancy records; occupied runs bracketed by empty states~\cite{p39}.\\
+Chengdu & August 2014 pilot & DeepTTE author release; occupied episodes within resampled windows~\cite{p40}.\\
+Xi'an & September--October 2018 & Provider-defined segments from a third-party UniTE-format mirror, with documented provenance limitations~\cite{p41,p42}.\\
+\bottomrule
+\end{tabularx}
+\caption{Separate historical journey cohorts used by the exploratory investigation.}
+\label{tab:data}
+\end{table}
+
+Historical ERA5 weather is obtained through Open-Meteo and matched by city and the forecast's own UTC hour~\cite{p44,p48}. The four cities do not share one simultaneous timeline. City-point retrospective weather supplies context; it is neither street-level traffic measurement nor evidence of weather availability at operational forecast time.
+
+The Xi'an mirror lacks an upstream checksum authenticating the complete file, and timezone and external-map coordinate alignment remain qualified assumptions. Recorded segment endpoints are not uniformly verified booked passenger destinations. The current benchmark includes completed journeys lasting six to sixty minutes with qualifying observations. Completion, duration, and checkpoint-survival filters restrict the population to which its conclusions apply. In particular, a missing long-trip subgroup is unassessed rather than evidence of successful reliability.
+
+\subsection{Software hardware and programming requirements}
+The prototype uses Python 3.12, Jupyter notebooks, NumPy and pandas for processing, PyProj for metric coordinates, scikit-learn for tree models and calibration, PyTorch for the compact transformer, and Matplotlib for evaluation figures. SQLite provides transactional storage and indexed lookup~\cite{p46}. The repository pins the notebook dependencies and supplies hash-checked manifests for restoring saved evidence.
+
+Reading the exported notebook requires a browser. Running the saved-evidence workflow and small SQLite demonstrations requires a computer with Python, CPU execution support, and enough memory and storage for the restored inputs. The default workflow performs saved-model inference and metric recomputation rather than retraining every experiment. Full training may benefit from a compatible GPU; a validated minimum RAM or GPU specification has not yet been established. The final handoff will document measured memory use, storage, and execution time.
+
+Implementation requires structured Python functions and classes, data validation, temporal joins, array-based numerical computation, model fitting and serialization, SQL transactions and indexes, and interface integration. The notebook and Query Lab should call the same shared modules. The current course scope uses a local database and does not require distributed infrastructure.
+
+\FloatBarrier
+\section{Problem Definition}
+At a given point in a taxi journey, we ask whether the taxi is likely enough to reach its supplied destination by a deadline. The output is a set of qualifying journeys. Each journey is included when its estimated probability of arriving on time meets a user-specified threshold. The system therefore has two responsibilities: estimate the probability from the information available at forecast time, and apply the threshold consistently as forecasts are updated.
+
+\subsection{Forecast inputs and target}
+For journey $i$, let $s_i$ be its start time, $e_i$ its recorded endpoint time, and $g_i$ its supplied destination. At elapsed minute $c$, the forecast is issued at $t_{i,c}=s_i+c$. The model receives GPS observations timestamped at or before $t_{i,c}$, along with $g_i$, clock context, and matched historical weather. We treat the recorded endpoint location as a destination known in advance for this experiment. The target, measured in minutes, is the remaining time for a journey still active at the checkpoint:
+\begin{equation}
+Y_{i,c}=e_i-t_{i,c}.
+\label{eq:label}
+\end{equation}
+The recorded endpoint time and later GPS observations are available only for evaluation. On the notebook's 60-second grid, each grid point uses the most recent GPS observation at or before that point, provided it is no more than 90 seconds old. All checkpoints from a journey stay in the same fitting, calibration, or evaluation split. Normalization is fitted on fitting data only, and any local correction uses journeys completed before the applicable learning cutoff.
+
+\subsection{Deadline probabilities and query output}
+A point forecast alone cannot tell us how much probability lies before a deadline. We store a forecast as $m$ possible remaining times $\tau_{i,c,j}\geq 0$ with nonnegative weights $w_{i,c,j}$ that sum to one:
+\begin{equation}
+\widehat{\mu}_{i,c}=\sum_{j=1}^{m} w_{i,c,j}\,\delta_{\tau_{i,c,j}}.
+\label{eq:atoms}
+\end{equation}
+Here $\delta_{\tau}$ is a point mass at remaining time $\tau$. The notebook uses ordered predicted quantiles as the support points and assigns their weights using midpoints between successive quantile levels. For a deadline $d\geq 0$ minutes after issue, the raw probability is the sum of the weights at or before $d$:
+\begin{equation}
+p^{\mathrm{raw}}_{i,c}(d)
+=\sum_{j=1}^{m} w_{i,c,j}\ind[\tau_{i,c,j}\le d].
+\label{eq:cdf}
+\end{equation}
+For example, suppose a forecast assigns weights $0.25$, $0.60$, and $0.15$ to remaining times of five, eight, and twelve minutes. The probability of arrival within ten minutes is $0.25+0.60=0.85$. This journey qualifies at a threshold of $0.80$. Arrival exactly at the deadline counts as on time.
+
+When a calibrator is available for the requested event, it maps the raw probability to
+\begin{equation}
+p^{\mathrm{cal}}_{i,c}(d)=h_{\kappa}\!\left(p^{\mathrm{raw}}_{i,c}(d)\right),
+\label{eq:cal}
+\end{equation}
+where $\kappa$ identifies the checkpoint, deadline event, calibration population, and version. The query specifies whether it uses raw or calibrated probabilities. A calibrator fitted for one event is only used for that event.
+
+Let $\mathcal{A}_t$ be the eligible active journeys at replay time $t$ within one city cohort. For each journey, let $D_i$ be its absolute deadline, and let $p_i(D_i)$ be the declared probability from the forecast version selected for that query. For threshold $\alpha\in[0,1]$, return
+\begin{equation}
+Q_t(\mathbf{D},\alpha)=
+\{i\in\mathcal{A}_t:p_i(D_i)\geq\alpha\},
+\label{eq:query}
+\end{equation}
+where $\mathbf{D}$ is the collection of journey deadlines. This decision uses each journey's marginal probability; it needs no independence assumption between journeys.
+
+The deadline must remain fixed when comparing forecasts for the same event. In the checkpoint experiment, $D_i=s_i+13$. At elapsed minutes three, five, and eight, the forecast budgets $D_i-t_{i,c}$ are ten, eight, and five minutes, respectively. The observed outcome is the same at all three checkpoints: whether $e_i\leq s_i+13$. Giving each checkpoint a fresh ten-minute budget would change the event.
+
+\subsection{Correctness as forecasts are updated}
+Each stored forecast records the journey, forecast version, issue time, finite distribution, and applicable calibration version. A cached probability must identify the same forecast version, deadline event, and probability source. For an absolute deadline $D_i$, the raw calculation uses the budget $D_i-t^{\mathrm{issue}}_{i,v}$ measured from version $v$'s issue time. Reusing an older estimate for that event does not update it with newer GPS or with the fact that the journey is still underway. Its age at query time is $t-t^{\mathrm{issue}}_{i,v}$.
+
+With the active set, deadlines, forecast versions $\mathbf{v}$, and probability source held fixed, direct computation and cache lookup must agree on which journeys qualify:
+\begin{equation}
+Q_t^{\mathrm{direct}}(\mathbf{D},\alpha;\mathbf{v})
+=Q_t^{\mathrm{cached}}(\mathbf{D},\alpha;\mathbf{v}).
+\label{eq:exact}
+\end{equation}
+For a calibrated query, both paths apply the same event-specific calibration. Both also use the same numerical comparison rule at the threshold. This check isolates errors in computation or cache maintenance. A separate comparison varies the refresh schedule: for the same active set and deadlines, we report the fraction of journeys whose membership differs between the stale and fully refreshed answers. Inference time, update time, query time, and writes are reported separately so that savings can be attributed to the right operation.
+
+\subsection{Forecast reliability and evaluation boundaries}
+To test the forecasts themselves, we compare the estimated event probability $p_r$ with the observed outcome $o_r$ for each issued forecast $r$. The outcome is one if the journey met its deadline and zero otherwise. The Brier score averages $(p_r-o_r)^2$ over the evaluation forecasts. Reliability diagrams compare mean predicted probabilities with observed arrival rates. Among forecasts selected at threshold $\alpha$, we report the number selected, their mean predicted probability, and their observed on-time rate. For instance, a group with a mean prediction of 85\% and an observed rate of 65\% would show a 20-percentage-point gap. If no forecasts qualify, both averages are undefined.
+
+We also report mean absolute error for the predicted median, continuous ranked probability score for the full distribution, and coverage and average width for nominal 80\% intervals. Comparisons use the same eligible journeys, preserve the natural mix of trip lengths, and account for repeated checkpoints within each journey when estimating uncertainty. We report results by city and separately for long trips, defined as lasting at least 23 minutes in total. That definition is applied after the journey for auditing; total duration is unavailable at forecast time. All four current city releases have been inspected, so results from them remain exploratory even when a city was held out of fitting.
+
+A successful evaluation must establish how accurately the query uses a stored forecast, how fresh the answer is, and how closely the estimated chances match observed arrivals. These are separate questions: exact agreement with the cache cannot validate the probabilities, and a lower average travel-time error cannot establish reliable deadline decisions.
+
+\input{results}
+\FloatBarrier
+\input{references}
+\end{document}

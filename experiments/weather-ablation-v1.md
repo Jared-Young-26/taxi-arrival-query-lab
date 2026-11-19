@@ -1,0 +1,8 @@
+# Weather feature ablation v1
+
+Exploratory protocol for [issue #14](https://github.com/Jared-Young-26/taxi-arrival-query-lab/issues/14). Every source period has already been examined. This measures incremental predictive value under one matched minute-3 experiment.
+
+- Evaluate each of the four cities in turn on its pinned, chronological test role. Fit on the other three cities using their train role and calibrate using only their calibration role. Retain the same matched evaluation rows in both variants. This uses the qualified minute-3 population and can differ from the paired 3/5/8 transformer cohort.
+- Use 13 histogram gradient boosting quantile trees at the registered quantile levels. Compare all 16 portable features against the same inputs with the three weather features removed. Use the protocol seed, 55 boosting steps, 15 leaves, minimum leaf size 35, learning rate 0.08, L2 regularization 1, and no early stopping. Cap fitting rows at 4,000 per source city via an outcome-independent ID hash. Weight fitting cities equally. Tree inputs require no scaling. Fit separate event isotonic and interval expansion for each arm using identical calibration IDs.
+- Use arrival by recorded start plus 13 minutes and threshold 0.8. Report MAE, finite CRPS, Brier, interval coverage and width, number selected, mean promised and observed selected success. Report all journeys and the fixed actual duration ≥23 minute group. Empty groups or selections have undefined rates. Report own-city forecast-hour weather coverage.
+- Describe cross-period and provider confounds. City-point historical weather is a proxy, and this comparison estimates predictive value within these releases.

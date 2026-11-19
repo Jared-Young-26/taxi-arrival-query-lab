@@ -1,0 +1,30 @@
+{
+  "Porto": {
+    "fit": 10661,
+    "calibration": 26304,
+    "test": 8006,
+    "weather_matched": 30711,
+    "qualified": 30711
+  },
+  "San Francisco": {
+    "fit": 10661,
+    "calibration": 19152,
+    "test": 10202,
+    "weather_matched": 64317,
+    "qualified": 64317
+  },
+  "Chengdu": {
+    "fit": 12000,
+    "calibration": 31319,
+    "test": 166,
+    "weather_matched": 3417,
+    "qualified": 3417
+  },
+  "Xi'an": {
+    "fit": 10661,
+    "calibration": 18952,
+    "test": 21523,
+    "weather_matched": 77531,
+    "qualified": 77531
+  }
+}

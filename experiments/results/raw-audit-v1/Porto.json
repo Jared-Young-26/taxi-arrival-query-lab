@@ -1,0 +1,25 @@
+{
+  "city": "Porto",
+  "exclusions": {
+    "archive_rows": 1710670,
+    "period_rows": 130875,
+    "source_journeys": 130874,
+    "outside_hash_sample": 87163,
+    "duration_outside_scope": 6922,
+    "malformed": 1453,
+    "outside_roi": 1420,
+    "gps_jump_gt150kmh": 3196,
+    "flagged_missing": 1,
+    "duplicate_episode_ids_removed": 0,
+    "split_boundary_excluded": 9
+  },
+  "parity": {
+    "pinned": 30711,
+    "rebuilt": 30711,
+    "only_pinned": 0,
+    "only_rebuilt": 0,
+    "role_mismatches": 0,
+    "start_mismatches": 0,
+    "duration_mismatches": 0
+  }
+}

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+  <title>Taxi Arrival Query Lab</title>
+  <style><!-- STYLE --></style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="course">Probabilistic Data Management · Kent State University</p>
+      <h1>Taxi Arrival Query Lab</h1>
+      <p>Replay recorded journeys, inspect arrival probabilities, and query the full held-out cohorts.</p>
+      <nav aria-label="Lab sections"><a href="#replay">Journey replay</a><a href="#queries">Probability queries</a><a href="#math">Probability math</a><a href="#evidence">Evidence</a></nav>
+    </div>
+  </header>
+  <p id="error" class="wrap error" hidden role="alert"></p>
+  <main id="lab" class="wrap" hidden>
+    <section id="replay" aria-labelledby="replay-title">
+      <div class="section-head"><div><h2 id="replay-title">Journey replay</h2><p id="source-note"></p></div><button id="reset" type="button">Reset walkthrough</button></div>
+      <div class="controls panel">
+        <label>City <select id="city"></select></label>
+        <label>Mapped example <select id="trip"></select></label>
+        <label>Checkpoint <input type="range" id="scrub" min="0" max="2" value="0"></label>
+        <div class="steps" aria-label="Replay checkpoints"><button type="button" data-minute="3">3 min</button><button type="button" data-minute="5">5 min</button><button type="button" data-minute="8">8 min</button><button type="button" id="play">Play</button></div>
+      </div>
+      <div class="split">
+        <article class="panel">
+          <h3>Observed GPS</h3><p id="gps-summary"></p><canvas id="gps" aria-label="Observed GPS and supplied destination" role="img"></canvas>
+          <p class="legend"><span>● Observed GPS</span><span>◆ Supplied goal</span><span id="later-key" hidden>┅ Later recorded GPS</span></p>
+          <p id="context"></p>
+          <button type="button" id="reveal" aria-controls="outcome" aria-expanded="false">Reveal recorded arrival</button>
+          <p id="outcome" class="outcome" hidden role="status"></p>
+          <details><summary>Inspect the model’s six GPS token channels</summary><div class="table-scroll"><table><thead><tr><th scope="col">Along goal (km)</th><th scope="col">Across goal (km)</th><th scope="col">To goal (km)</th><th scope="col">Speed (km/h)</th><th scope="col">Age (s)</th><th scope="col">Fix time (min)</th></tr></thead><tbody id="tokens"></tbody></table></div></details>
+        </article>
+        <article class="panel">
+          <h3>Arrival forecast</h3>
+          <div class="headline-number"><strong id="probability"></strong><span id="decision" role="status"></span></div>
+          <p id="event"></p><p id="interval"></p>
+          <canvas id="cdf" aria-label="Step-function raw cumulative probability and remaining-time cutoff" role="img"></canvas>
+          <p id="raw-summary"></p>
+          <details><summary>Forecast identity and time</summary><p id="version"></p></details>
+        </article>
+      </div>
+    </section>
+    <section id="queries" aria-labelledby="query-title">
+      <div class="section-head"><div><h2 id="query-title">Probability queries</h2><p>Compare journeys at the same elapsed checkpoint. Each deadline is relative to that journey’s recorded start.</p></div></div>
+      <div class="panel">
+        <div class="controls query-controls">
+          <label>Probability <select id="mode"><option value="calibrated">Calibrated · start + 13 min</option><option value="raw">Raw finite CDF</option></select></label>
+          <label>Deadline after start (min) <input type="number" id="deadline" min="9" max="60" value="13"></label>
+          <label>Minimum probability <output id="threshold-label" for="threshold"></output><input type="range" id="threshold" min="0" max="100" value="80"></label>
+        </div>
+        <p id="query-summary" role="status"></p><p id="query-source"></p><pre id="query-explanation" aria-label="Query predicate"></pre>
+        <div class="table-scroll"><table><thead><tr><th scope="col">Journey</th><th scope="col">Raw CDF</th><th scope="col">Query probability</th></tr></thead><tbody id="results"></tbody></table></div>
+        <div class="pager"><button type="button" id="prev">Previous</button><span id="page-info"></span><button type="button" id="next">Next</button></div>
+      </div>
+    </section>
+    <section id="math" aria-labelledby="math-title">
+      <h2 id="math-title">Probability math</h2>
+      <div class="split">
+        <article class="panel">
+          <h3>Work through the selected forecast</h3>
+          <p class="equation">F(d) = Σ<sub>j</sub> w<sub>j</sub> 𝟙[t<sub>j</sub> ≤ d]</p>
+          <p>The model predicts ordered quantile atoms. Midpoints between adjacent quantile levels define their masses. A deadline includes any atom exactly on the boundary.</p>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Quantile</th><th scope="col">Atom (min)</th><th scope="col">Mass</th><th scope="col">Contribution</th></tr></thead><tbody id="atoms"></tbody></table></div>
+          <p id="calibration-math"></p><details><summary>Fitted isotonic knots for this checkpoint</summary><div class="table-scroll"><table><thead><tr><th scope="col">Raw probability</th><th scope="col">Calibrated probability</th></tr></thead><tbody id="knots"></tbody></table></div></details>
+        </article>
+        <article class="panel">
+          <h3>How many of these journeys arrive on time?</h3>
+          <p>Pick up to three distinct journeys. Their individual probabilities use the active query settings.</p>
+          <div id="joint-controls" class="joint-controls"></div>
+          <p class="equation">E[K] = Σ<sub>i</sub> p<sub>i</sub></p>
+          <p class="equation">P(K = k) = [z<sup>k</sup>] ∏<sub>i</sub>((1 − p<sub>i</sub>) + p<sub>i</sub>z)</p>
+          <p id="joint-summary" role="status"></p>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Arrivals k</th><th scope="col">Probability under independence</th></tr></thead><tbody id="joint"></tbody></table></div>
+          <p id="bounds"></p>
+          <p>Expectation uses the marginal forecasts. The exact-count calculation assumes independence, which shared traffic and weather may violate. The bounds require only the supplied marginals.</p>
+        </article>
+      </div>
+      <details class="panel scores"><summary>Evaluation formulas and interpretation</summary>
+        <dl class="formula-list">
+          <dt>Pinball training loss</dt><dd>ρ<sub>q</sub>(y − t) = max(q(y − t), (q − 1)(y − t)). It penalizes under- and overprediction differently at each quantile.</dd>
+          <dt>Mean absolute error</dt><dd>Mean |median − recorded remaining time|, in minutes.</dd>
+          <dt>Continuous ranked probability score</dt><dd>Σ<sub>j</sub> w<sub>j</sub>|t<sub>j</sub> − y| − ½ Σ<sub>j,k</sub> w<sub>j</sub>w<sub>k</sub>|t<sub>j</sub> − t<sub>k</sub>|, averaged over journeys. Lower is better, in minutes.</dd>
+          <dt>Brier score</dt><dd>Mean (p − y)<sup>2</sup>, with y = 1 for an observed arrival by the event deadline and y = 0 otherwise. Lower is better.</dd>
+          <dt>Interval coverage and width</dt><dd>Coverage = mean 𝟙[lower ≤ y ≤ upper]. Width = mean(upper − lower). Check both for a nominal 80% interval.</dd>
+          <dt>Selected-query reliability</dt><dd>Average p and average outcome over the same selected IDs. Their difference is the promise gap. Empty selections have undefined rates.</dd>
+          <dt>Stale-decision disagreement</dt><dd>Count inclusion changes relative to the fresh reference across eligible journey-ticks, divided by eligible journey-ticks.</dd>
+        </dl>
+      </details>
+    </section>
+    <section id="evidence" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">Research evidence</h2>
+      <div class="panel">
+        <h3>City sources and evaluation roles</h3><p>Each release has its own historical calendar and source episode definition. All current releases have been inspected. The evidence is exploratory.</p>
+        <div class="table-scroll"><table><thead><tr><th scope="col">City</th><th scope="col">Observed local dates</th><th scope="col">Episode</th><th scope="col">Train</th><th scope="col">Calibration</th><th scope="col">Test</th><th scope="col">Paired at 3/5/8</th><th scope="col">Median fix interval</th></tr></thead><tbody id="cities"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h3>Inspect measured results</h3><div class="controls evidence-controls"><label>Experiment <select id="evidence-select"></select></label><label>Search table <input id="evidence-search" type="search" maxlength="80"></label></div>
+        <p id="evidence-info"></p><div class="table-scroll"><table><thead id="evidence-head"></thead><tbody id="evidence-body"></tbody></table></div>
+        <div class="pager"><button type="button" id="evidence-prev">Previous</button><span id="evidence-page"></span><button type="button" id="evidence-next">Next</button></div>
+      </div>
+      <div class="panel figure-panel">
+        <h3>Approved notebook figures</h3><label>Figure <select id="figure-select"></select></label>
+        <figure><img id="figure" alt=""><figcaption id="figure-caption"></figcaption></figure>
+      </div>
+    </section>
+    <footer>Recorded taxi GPS · Supplied endpoints · Versioned historical forecasts · Offline course prototype</footer>
+  </main>
+  <script type="application/json" id="forecast-data"><!-- FORECASTS --></script>
+  <script type="application/json" id="outcome-data"><!-- OUTCOMES --></script>
+  <script><!-- MATH --></script>
+  <script><!-- SCRIPT --></script>
+</body>
+</html>

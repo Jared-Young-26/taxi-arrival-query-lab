@@ -1,0 +1,127 @@
+{
+  "sha256": "ca17d810575e20a7d0f22a7ffff812c04cd7de2e8e5d2b60c066e82cadadd225",
+  "cpu_inference_verified": true,
+  "replay_cases": 20,
+  "counts_at_80_percent": [
+    {
+      "city": "Porto",
+      "minute": 3,
+      "eligible": 6417,
+      "selected": 1908,
+      "raw_selected": {
+        "13": 1908,
+        "20": 4718
+      }
+    },
+    {
+      "city": "Porto",
+      "minute": 5,
+      "eligible": 6417,
+      "selected": 2152,
+      "raw_selected": {
+        "13": 2152,
+        "20": 4770
+      }
+    },
+    {
+      "city": "Porto",
+      "minute": 8,
+      "eligible": 6417,
+      "selected": 2413,
+      "raw_selected": {
+        "13": 2413,
+        "20": 4928
+      }
+    },
+    {
+      "city": "San Francisco",
+      "minute": 3,
+      "eligible": 6758,
+      "selected": 3385,
+      "raw_selected": {
+        "13": 3385,
+        "20": 5968
+      }
+    },
+    {
+      "city": "San Francisco",
+      "minute": 5,
+      "eligible": 6758,
+      "selected": 3501,
+      "raw_selected": {
+        "13": 3501,
+        "20": 5944
+      }
+    },
+    {
+      "city": "San Francisco",
+      "minute": 8,
+      "eligible": 6758,
+      "selected": 3759,
+      "raw_selected": {
+        "13": 3759,
+        "20": 5955
+      }
+    },
+    {
+      "city": "Chengdu",
+      "minute": 3,
+      "eligible": 109,
+      "selected": 44,
+      "raw_selected": {
+        "13": 44,
+        "20": 105
+      }
+    },
+    {
+      "city": "Chengdu",
+      "minute": 5,
+      "eligible": 109,
+      "selected": 46,
+      "raw_selected": {
+        "13": 46,
+        "20": 101
+      }
+    },
+    {
+      "city": "Chengdu",
+      "minute": 8,
+      "eligible": 109,
+      "selected": 57,
+      "raw_selected": {
+        "13": 57,
+        "20": 105
+      }
+    },
+    {
+      "city": "Xi'an",
+      "minute": 3,
+      "eligible": 19730,
+      "selected": 5641,
+      "raw_selected": {
+        "13": 5641,
+        "20": 15326
+      }
+    },
+    {
+      "city": "Xi'an",
+      "minute": 5,
+      "eligible": 19730,
+      "selected": 3943,
+      "raw_selected": {
+        "13": 3943,
+        "20": 12242
+      }
+    },
+    {
+      "city": "Xi'an",
+      "minute": 8,
+      "eligible": 19730,
+      "selected": 3198,
+      "raw_selected": {
+        "13": 3198,
+        "20": 10314
+      }
+    }
+  ]
+}

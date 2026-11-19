@@ -9,7 +9,7 @@ Given the GPS path observed so far, a supplied destination and matching historic
 1. [The executed notebook, readable HTML](docs/FINAL_PROJECT_NOTEBOOK.html): begins with the plain-language explanation and contains all saved figures/code/results. Download/open the HTML locally; GitHub's file view shows its source.
 2. [Project plan](docs/FINAL_PROJECT_PLAN.md): approved direction and research scope.
 3. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
-4. [Implementation roadmap](docs/ROADMAP.md), [team workflow](CONTRIBUTING.md), and [data guide](data/README.md).
+4. [Implementation roadmap and UI concept](docs/ROADMAP.md), [forecast contract](docs/DATA_CONTRACT.md), [team workflow](CONTRIBUTING.md), and [data guide](data/README.md).
 
 The [repository status note](docs/REPOSITORY_STATUS.md) maps historical handoff instructions to this repo's current layout. Use this README and the setup guide for installation.
 
@@ -40,6 +40,14 @@ Try the first reusable query module:
 
 This queries actual saved forecasts for arrival by recorded start + 13 minutes. At checkpoint 8, five minutes remain until that deadline. It does not silently apply that event's calibrator to arbitrary deadlines.
 
+Run the one-journey replay, including an independent CPU inference comparison against the saved forecasts:
+
+```powershell
+./.venv/Scripts/python.exe -m taxi_arrival.replay_fixture --verify-inference
+```
+
+The [fixture contract](docs/DATA_CONTRACT.md#recorded-fixture) shows the expected checkpoints. Run without `--verify-inference` for the saved-forecast JSON alone.
+
 ## Datasets and materials
 
 - **Four trajectory datasets:** Porto, San Francisco, Chengdu and Xi’an.
@@ -55,9 +63,9 @@ Large data/models are **not Git objects**. They are pinned private release asset
 | Location | Purpose |
 |---|---|
 | `notebooks/` | Approved executed investigation; new experiments belong under `notebooks/experiments/` |
-| `src/taxi_arrival/` | Initial reusable finite-probability objects, versioned SQLite store and query CLI |
+| `src/taxi_arrival/` | Forecast contract, past-only token features, frozen CPU model, replay fixture, and SQLite query CLI |
 | `scripts/` | Restore pinned datasets and execute/export the notebook |
-| `app/` | Query Lab interface brief; implementation is next |
+| `app/` | Query Lab interface brief and replay JSON integration instructions |
 | `docs/` | Project plan, architecture, setup, decisions, roadmap and baseline provenance |
 | `data/` | Tracked manifests/guides; ignored local raw and qualified data |
 | `outputs/` | Ignored reproducible prediction/model/cache artifacts |
@@ -70,6 +78,6 @@ Large data/models are **not Git objects**. They are pinned private release asset
 
 The foundation is an exploratory historical benchmark. Every current city release has already been examined; a fresh period/city is needed before confirmatory claims. A supplied recorded endpoint is assumed. Current inputs do not establish future street-route inference, operational traffic, dispatch optimization or a calibrated joint route/time posterior.
 
-Next: agree on an independent evaluation protocol, extract the model/calibration pipeline into shared modules, address long-trip reliability, and implement Query Lab. The notebook's local-calibration evidence comes from the earlier tree experiment; combining that intervention with the selected advanced baseline is remaining work. Spatial/CBAM/U-Net/RL experiments are supporting evidence, not required app components.
+Next: expand shared city/context loaders, run the [frozen exploratory transformer calibration protocol](experiments/transformer-local-calibration-v1.md), extend SQLite to an evolving replay clock, and implement Query Lab. The notebook's existing local-calibration evidence comes from the earlier tree experiment. Spatial/CBAM/U-Net/RL experiments are supporting evidence outside the core app.
 
 This private course repository has no public software license selected yet. Dataset/paper rights remain with their respective sources; the manifests preserve attribution rather than granting new redistribution rights.
