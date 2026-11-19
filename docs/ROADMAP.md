@@ -18,9 +18,15 @@ The numerical research target and the integration target are both important. A n
 | Forecast contract | The fixed-event record, snapshot reader and prefix features support one-journey replay and batched Xi’an inference over qualified inputs. | Generalize city loaders and extract portable context generation. |
 | Modeling | The [Xi’an calibration comparison](../experiments/results/transformer-local-calibration-v1/README.md) ran on 19,730 paired evaluation journeys. Adjusted forecasts improved interval coverage but missed the minute-8 Brier and interval-width guardrails. | Keep the frozen source model for the demo and show the intervention tradeoffs in the evidence explorer. |
 | Query engine | The cohort CLI and replay fixture share the SQLite store. The [replay benchmark](../experiments/results/replay-benchmark-v1/README.md) compares clock-driven refresh, expiry and direct/cache agreement. | Expose the recorded replay and benchmark results in Query Lab. |
-| App and report | The [classroom replay](../app/README.md) builds an offline one-journey demo using the source transformer and linked cohort evidence. The clean-start interaction checks passed. The report foundation is drafted. | Rehearse in the classroom browser and finish the report, deck and submission package. |
+| App and report | The [four-city classroom lab](CLASSROOM_RELEASE.md) uses the source transformer and supports offline and local SQLite queries. The report, deck and handoff package are built. | Rehearse the extracted build in the presentation browser and confirm course upload requirements. |
 
 Implementation can proceed with one contributor. Teammates can pick up any compatible issue as they join. Update this roadmap when a milestone changes, the [contract](DATA_CONTRACT.md) when a shared interface changes, and [decisions](DECISIONS.md) when experimental scope changes. Link the validating run or result in the same change.
+
+## Four-city classroom implementation
+
+The [classroom release runbook](CLASSROOM_RELEASE.md) now tracks the multi-city offline app, final report, presentation and evidence. The app uses 33,014 paired historical journeys, 99,042 issued forecast states and 20 map examples. It compares raw and calibrated queries, shows the atom sums and isotonic mapping, and illustrates independent count queries and marginal-only bounds. The raw-source audits match each pinned qualified population, and the weather experiment is recorded under its separate exploratory protocol.
+
+Remaining handoff checks are a clean teammate install, a visual rehearsal on the presentation browser with the extracted package, and course upload requirements for redistribution and size.
 
 Keep the approved notebook and historical protocols as baseline evidence. Use separately versioned outputs for new work. Historical attention, spatial CNN/CBAM/U-Net and RL are supporting findings. Weather ablation [#14](https://github.com/Jared-Young-26/taxi-arrival-query-lab/issues/14) is optional after integration. Live traffic, future route prediction and dispatch are outside this build.
 

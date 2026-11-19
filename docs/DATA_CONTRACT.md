@@ -39,6 +39,8 @@ For identical versions and event semantics, direct and cached selection apply th
 
 See [issue #9](https://github.com/Jared-Young-26/taxi-arrival-query-lab/issues/9) and the [benchmark](../experiments/results/replay-benchmark-v1/README.md).
 
+`ArrivalStore.select_raw_snapshot` selects version-matched atom sums for one common elapsed checkpoint. The snapshot cohorts compare different absolute clock times at the same point in each journey. The four-city HTML uses matching saved states and a direct finite sum for raw deadlines. Its optional exact count query uses independent journey arrival indicators. It also reports the expected count and bounds for all/any arrivals that follow from the marginals alone. See the [release walkthrough](CLASSROOM_RELEASE.md).
+
 ## Recorded fixture
 
 Run from the repo root after restoring the evidence bundle and installing the package:

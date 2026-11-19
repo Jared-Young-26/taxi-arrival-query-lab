@@ -1,0 +1,24 @@
+{
+  "city": "Chengdu",
+  "exclusions": {
+    "release_path_windows": 19400,
+    "censored_occupancy_runs": 23701,
+    "source_journeys": 11360,
+    "nonmonotone_or_gap_gt120s": 4393,
+    "duration_outside_scope": 2255,
+    "malformed": 942,
+    "insufficient_prefix": 194,
+    "ambiguous_weather_hour_from_minute_clock": 3,
+    "duplicate_episode_ids_removed": 159,
+    "split_boundary_excluded": 0
+  },
+  "parity": {
+    "pinned": 3417,
+    "rebuilt": 3417,
+    "only_pinned": 0,
+    "only_rebuilt": 0,
+    "role_mismatches": 0,
+    "start_mismatches": 0,
+    "duration_mismatches": 0
+  }
+}

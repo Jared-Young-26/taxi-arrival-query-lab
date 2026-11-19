@@ -1,0 +1,25 @@
+{
+  "city": "Xi'an",
+  "exclusions": {
+    "gps_rows": 9514287,
+    "released_trajectories": 110000,
+    "nanosecond_remainders": 42959,
+    "duplicate_timestamps_removed": 33131,
+    "source_journeys": 110000,
+    "duration_outside_scope": 12935,
+    "nonmonotone_or_gap_gt120s": 6234,
+    "gps_jump_gt150kmh": 13075,
+    "insufficient_prefix": 196,
+    "duplicate_episode_ids_removed": 0,
+    "split_boundary_excluded": 29
+  },
+  "parity": {
+    "pinned": 77531,
+    "rebuilt": 77531,
+    "only_pinned": 0,
+    "only_rebuilt": 0,
+    "role_mismatches": 0,
+    "start_mismatches": 0,
+    "duration_mismatches": 0
+  }
+}

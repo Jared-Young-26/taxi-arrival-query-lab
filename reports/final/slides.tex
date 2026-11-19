@@ -1,0 +1,149 @@
+\documentclass[12pt]{article}
+\usepackage[paperwidth=13.333in,paperheight=7.5in,margin=.68in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor}
+\graphicspath{{../../outputs/approved-figures/}}
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\setlength\parskip{.42em}
+\renewcommand\familydefault{\sfdefault}
+\definecolor{ink}{HTML}{123442}
+\definecolor{teal}{HTML}{006762}
+\definecolor{gold}{HTML}{9F6120}
+\newcommand{\slide}[1]{\clearpage\color{ink}{\color{teal}\large Taxi Arrival Query Lab}\par\vspace{.18in}{\huge\bfseries #1\par}\vspace{.15in}\hrule\vspace{.22in}}
+\newcommand{\lead}[1]{{\Large #1\par}}
+\newcommand{\labeltext}[1]{{\color{teal}\bfseries #1}}
+\newcommand{\takeaway}[1]{\vfill{\color{teal}\Large\bfseries #1\par}\vspace{.1in}}
+\begin{document}
+\color{ink}
+\vspace*{.65in}
+{\color{teal}\Large CS 63018/73018 \quad Probabilistic Data Management\par}
+\vspace{.3in}
+{\fontsize{43}{47}\selectfont\bfseries Trustworthy Taxi Arrival\\Queries Across Cities\par}
+\vspace{.28in}
+\lead{Which journeys have at least an 80\% chance of arriving by minute 13?}
+\vfill
+{\Large Jared Young, Jaya Prakash, Brandon Sainiak\par}
+{\large Kent State University \quad Fall 2026}
+
+\slide{From a GPS prefix to an uncertain record}
+\begin{minipage}{.45\linewidth}
+\lead{Four sources, four historical calendars}
+\begin{tabular}{@{}lr@{}}
+\toprule City & Paired journeys \\\midrule
+Porto & 6,417\\
+San Francisco & 6,758\\
+Chengdu & 109\\
+Xi'an & 19,730\\\bottomrule
+\end{tabular}
+
+The model receives GPS through minute 3, 5, or 8, a supplied endpoint, and own-hour historical weather.
+\end{minipage}\hfill
+\begin{minipage}{.52\linewidth}
+\includegraphics[width=\linewidth]{03_observed_city_maps.png}
+\end{minipage}
+\takeaway{33,014 journeys give 99,042 issued checkpoint states.}
+
+\slide{The deadline probability is a sum of masses}
+\lead{At checkpoint $s$, the fixed deadline leaves $13-s$ minutes.}
+\[
+\Large F(d)=\sum_{j=1}^{13}w_j \mathbf{1}[t_j\le d],
+\qquad p=g_s\bigl(F(13-s)\bigr).
+\]
+\begin{minipage}{.45\linewidth}
+\labeltext{Finite distribution}\\
+Thirteen ordered remaining-time quantile atoms. The spacing between adjacent quantile midpoints defines weights with total mass one.
+\end{minipage}\hfill
+\begin{minipage}{.50\linewidth}
+\labeltext{Two query modes}\\
+Raw CDF for a user-supplied deadline. Checkpoint-specific isotonic calibration for the fixed start-plus-13-minute event.
+\end{minipage}
+\takeaway{Include every atom at or below the cutoff. Apply the probability threshold last.}
+
+\slide{Classroom walkthrough}
+\lead{Xi'an journey 95741. Deadline stays at minute 13.}
+\vspace{.18in}
+{\Large
+\begin{tabular}{@{}lrrrr@{}}
+\toprule Checkpoint & Budget & Raw mass & Calibrated & At 80\% \\\midrule
+3 min & 10 min & 85.00\% & 86.30\% & In\\
+5 min & 8 min & 55.00\% & 64.90\% & Out\\
+8 min & 5 min & 92.50\% & 92.19\% & In\\
+\bottomrule
+\end{tabular}}
+
+\vspace{.18in}
+\lead{Reveal the recorded arrival at 8 min 7 s. Switch cities and inspect the ranked cohort query.}
+\takeaway{Try the raw deadline and watch the contributing atoms change.}
+
+\slide{From marginal probabilities to possible worlds}
+\lead{How many of two journeys arrive on time when $p_1=0.8$ and $p_2=0.7$?}
+\[
+\Large \mathbb E[K]=p_1+p_2=1.5,\qquad
+G(z)=(0.2+0.8z)(0.3+0.7z).
+\]
+{\Large
+\begin{tabular}{@{}lrrr@{}}
+\toprule Arrivals $K$ & 0 & 1 & 2\\\midrule
+Independent worlds & .06 & .38 & .56\\
+\bottomrule
+\end{tabular}}
+
+\vspace{.18in}
+With only the marginals, $P(\text{both})$ can range from 0.50 to 0.70. Shared traffic can make independence unrealistic. Expectation still follows from the marginals.
+\takeaway{Query Lab shows the count distribution and the dependence-free bounds.}
+
+\slide{The selected probabilities need an outcome audit}
+\begin{minipage}{.43\linewidth}
+\lead{Xi'an at minute 8}
+\begin{itemize}
+\item 3,198 selected at the 80\% threshold
+\item 92.51\% mean promised probability
+\item 89.74\% recorded success
+\item 47.05\% interval coverage for 5,309 long journeys at nominal 80\%
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{.54\linewidth}
+\includegraphics[width=\linewidth]{07_tail_and_reliability.png}
+\end{minipage}
+\takeaway{Point error, interval coverage, and event reliability answer different questions.}
+
+\slide{Local adjustment improves coverage with tradeoffs}
+\lead{2,000 earlier Xi'an labels, split into 1,200 fitting and 800 calibration journeys.}
+\vspace{.16in}
+{\large
+\begin{tabular}{@{}lrrrr@{}}
+\toprule At minute 8 & All coverage & Long coverage & Width (min) & Brier\\\midrule
+Frozen source & 72.98\% & 47.05\% & 9.54 & .08445\\
+Shift plus local calibration & 78.04\% & 60.11\% & 11.39 & .08702\\
+\bottomrule
+\end{tabular}}
+
+\vspace{.2in}
+The shifted model passed three of five predeclared quality criteria. Separately, refitting with weather raised aggregate minute-3 Brier in all four held-out cities in the exploratory ablation.
+\takeaway{The source model remains the demo default.}
+
+\slide{Versioned storage saves work on fresh answers}
+\lead{19,730 Xi'an journeys, 184,245 eligible journey-ticks.}
+\vspace{.16in}
+{\Large
+\begin{tabular}{@{}lrr@{}}
+\toprule Refresh policy & Forecast writes & Disagreement with fresh\\\midrule
+Bulk each minute & 184,245 & 0.00\%\\
+Incremental each minute & 58,722 & 0.00\%\\
+Incremental every two minutes & 58,216 & 3.06\%\\
+Incremental every five minutes & 36,876 & 9.96\%\\\bottomrule
+\end{tabular}}
+
+\vspace{.15in}
+Direct atom sums and cached values agree for identical active versions.
+\takeaway{Fresh incremental updates cut writes by 68.1\% in this replay.}
+
+\slide{What this investigation establishes}
+\lead{Observed movement changes the distribution and the query selection.}
+\lead{Exact database answers still depend on forecast reliability and freshness.}
+\lead{A local improvement needs both coverage and sharpness checks.}
+
+\vspace{.25in}
+The current evidence is exploratory. Fresh periods, larger underrepresented groups, and dependence-aware joint probabilities are the next research questions.
+\takeaway{Open Query Lab to trace every inclusion back to its forecast.}
+\end{document}

@@ -110,6 +110,20 @@ class ArrivalStore:
             ORDER BY c.calibrated_probability DESC,s.trip_id
             ''', (deadline_min, minimum_probability - THRESHOLD_TOLERANCE)).fetchall()
 
+    def select_raw_snapshot(self, checkpoint_min, horizon_min, minimum_probability=DEFAULT_MINIMUM_PROBABILITY):
+        """Sum version-matched atoms for a cohort sharing an elapsed checkpoint."""
+        if not math.isfinite(horizon_min) or horizon_min < 0 or not 0 <= minimum_probability <= 1:
+            raise ValueError("Raw queries require a nonnegative horizon and a probability in [0,1]")
+        return self.connection.execute("""
+            SELECT s.trip_id, COALESCE(SUM(a.mass), 0) AS probability
+            FROM states s
+            LEFT JOIN atoms a ON a.trip_id=s.trip_id AND a.version=s.version AND a.remaining_min<=?
+            WHERE s.checkpoint_min=?
+            GROUP BY s.trip_id
+            HAVING probability>=?
+            ORDER BY probability DESC,s.trip_id
+        """, (horizon_min, checkpoint_min, minimum_probability - THRESHOLD_TOLERANCE)).fetchall()
+
     def close(self):
         self.connection.close()
 

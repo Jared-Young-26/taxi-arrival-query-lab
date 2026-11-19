@@ -9,3 +9,9 @@ Current protocol: [Xi'an local calibration of the frozen prefix transformer](tra
 The [v1 results and reproduction command](results/transformer-local-calibration-v1/README.md) include all three checkpoints, paired-day estimates, fitted parameters and artifact hashes.
 
 The [recorded replay benchmark](results/replay-benchmark-v1/README.md) compares fresh bulk, fresh incremental and delayed SQLite refresh using the source-only transformer forecasts.
+# Recent cross-city evidence
+
+- [Four raw-source reconstruction audits](results/raw-audit-v1/)
+- [Paired evaluation rebuilt from issued distributions](results/paired-evaluation-v1/)
+- [Weather ablation protocol](weather-ablation-v1.md) and [results](results/weather-ablation-v1/)
+

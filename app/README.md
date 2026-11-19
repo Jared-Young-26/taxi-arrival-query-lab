@@ -1,4 +1,14 @@
-# Query Lab classroom replay
+# Query Lab
+
+The four-city build covers Porto, San Francisco, Chengdu and Xi'an. It ranks whole paired cohorts, shows `P(T ≤ d)` through its atom contributions, evaluates an explicitly independent possible-world count query, and includes all eleven approved notebook figures. See the [classroom build and runbook](../docs/CLASSROOM_RELEASE.md).
+
+```sh
+python -m taxi_arrival.query_lab --verify-inference
+```
+
+Open `outputs/query-lab.html` in a browser.
+
+## One-journey fallback
 
 Build the standalone demo from the project root after restoring the v0.1.0 evidence and installing the [project environment](../docs/SETUP.md):
 
