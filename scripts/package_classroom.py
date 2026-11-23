@@ -48,21 +48,34 @@ def derived_data(artifact):
     return stream.getvalue(), json.dumps(distribution, indent=2) + "\n"
 
 
-def create_archive(output, report, slides, reading_copy):
-    demo = ROOT / "outputs/query-lab.html"
-    fallback = ROOT / "outputs/query-lab-classroom.html"
-    receipt = ROOT / "outputs/query-lab.json"
-    figure_dir = ROOT / "outputs/approved-figures"
-    figures = sorted(figure_dir.glob("*.png"))
-    if len(figures) != 11:
-        raise ValueError("Extract the 11 approved notebook figures first")
+def verify_demo(demo):
+    receipt = demo.with_suffix(".json")
     audit = json.loads(receipt.read_text(encoding="utf-8"))
     if not audit["cpu_inference_verified"] or hashlib.sha256(demo.read_bytes()).hexdigest() != audit["sha256"]:
-        raise ValueError("Build the CPU-verified classroom demo before packaging")
+        raise ValueError(f"Build the CPU-verified demo before packaging: {demo}")
+    return receipt, audit
+
+
+def create_archive(output, report, slides, reading_copy, research_demo=None):
+    demo = ROOT / "outputs/query-lab.html"
+    fallback = ROOT / "outputs/query-lab-classroom.html"
+    figures = sorted((ROOT / "outputs/approved-figures").glob("*.png"))
+    if len(figures) != 11:
+        raise ValueError("Extract the 11 approved notebook figures first")
+    receipt, _ = verify_demo(demo)
     snapshot, distribution = derived_data(demo)
     output.parent.mkdir(parents=True, exist_ok=True)
     paths = {"report.pdf": report, "slides.pdf": slides, "demo/query-lab.html": demo, "demo/fallback.html": fallback,
              "demo/verification.json": receipt, "notebooks/four-city-walkthrough.html": reading_copy}
+    research_note = ""
+    if research_demo is not None:
+        research_receipt, audit = verify_demo(research_demo)
+        if not audit.get("research_calibration_version"):
+            raise ValueError("The research demo requires a research calibration version")
+        paths.update({"demo/query-lab-research.html": research_demo,
+                      "demo/research-verification.json": research_receipt})
+        research_note = ("\nThe optional demo/query-lab-research.html enables the Xi'an\n"
+                         "research deadline curve. Use the fixed-event demo for the main walkthrough.\n")
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
         archive.writestr("START_HERE.txt", """Taxi Arrival Query Lab
 
@@ -77,7 +90,7 @@ and restore the authorized evidence following source/docs/SETUP.md.
 
 The source folder contains the program, notebook inputs, evaluation summaries,
 report sources and the approved notebook figures.
-""")
+""" + research_note)
         archive.writestr("datasets/issued_snapshot.csv", snapshot)
         archive.writestr("datasets/distribution.json", distribution)
         for name, source in paths.items():
@@ -97,9 +110,10 @@ def main():
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--slides", type=Path, required=True)
     parser.add_argument("--notebook-html", type=Path, required=True)
+    parser.add_argument("--research-demo", type=Path, help="Include the CPU-verified opt-in research demo")
     parser.add_argument("--output", type=Path, default=ROOT / "dist/taxi_arrival_query_lab.zip")
     args = parser.parse_args()
-    print(create_archive(args.output, args.report, args.slides, args.notebook_html))
+    print(create_archive(args.output, args.report, args.slides, args.notebook_html, args.research_demo))
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ F(d)=\sum_{j=1}^{m} w_j\ind[t_j\le d].
 \]
 Repeated atom coordinates contribute their combined mass. An atom at exactly $d$ contributes to the probability. The stored forecast is a discrete approximation to remaining time conditional on the observed inputs.
 
-For the fixed start-plus-13-minute event, the remaining budget is $d=13-s$. A checkpoint-specific isotonic mapping $g_s$ fitted on separate calibration journeys gives $p=g_s(F(13-s))$. The mapping interpolates between fitted knots and clips beyond the fitted range. Other deadlines use the raw finite CDF. Separately, we expand the central 80\% interval by a quantile of calibration residuals outside that interval. We report empirical coverage together with width under temporal and cross-city shift.
+For the fixed start-plus-13-minute event, the remaining budget is $d=13-s$. A checkpoint-specific isotonic mapping $g_s$ fitted on separate calibration journeys gives $p=g_s(F(13-s))$. The mapping interpolates between fitted knots and clips beyond the fitted range. Raw mode supports user-defined deadlines. An optional research build also supports the calibrated Xi'an deadline curve described in the follow-up experiments. Separately, we expand the central 80\% interval by a quantile of calibration residuals outside that interval. We report empirical coverage together with width under temporal and cross-city shift.
 
 \subsection{Threshold and possible-world count queries}
 The marginal threshold query returns journey $i$ when $p_i\geq\theta$ for the chosen deadline and model version. The database joins atoms to the active issued version. For the fixed event, it can use the cached calibrated value after checking version and clock eligibility. A direct query evaluates $F(d)$ from stored atoms, and then applies $g_s$ when the fixed calibrated event is requested.
@@ -41,6 +41,16 @@ Query Lab runs from one offline HTML file. Choose Porto, San Francisco, Chengdu,
 \centering
 \includegraphics[width=.93\linewidth]{05_map_to_probability.png}
 \caption{Approved notebook evidence connecting recorded GPS with the remaining-time distribution. An observed prefix and a supplied endpoint define the forecast inputs.}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/query-lab-minute8.png}
+\caption{Query Lab captured in Chromium during the Xi'an replay. At minute 8 the 92.19\% calibrated probability clears the 80\% cutoff. The chart shows the raw CDF and its 5-minute remaining-time cutoff.}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/query-lab-math.png}
+\caption{The running lab displays the atoms that contribute to the raw probability, the calibrated fixed-event value, and the selected journeys' count distribution under independence with marginal-only bounds.}
 \end{figure}
 \FloatBarrier
 
@@ -110,6 +120,13 @@ For fresh incremental replay the local median update plus commit time was 0.291 
 We fit independent weather-on and weather-off 13-quantile tree variants on identical source identities in four leave-one-city-out folds at minute three. Each variant has a separately fitted interval expansion and isotonic mapping on the same earlier source calibration identities. Historical weather was present for every qualified minute-three row. With weather, aggregate MAE decreased in Xi'an and Porto. Aggregate Brier rose in all cities. The Chengdu aggregate Brier was .33850 with weather compared with .14019 without it on 166 test journeys. The Chengdu tail was empty. City-point temperatures and precipitation are historical proxies, and provider and period differ across cities.
 
 The notebook also compares historical attention, spatial CNN/CBAM/U-Net architectures, and a learned refresh controller. These are separate experiments with their own matched cohorts and retention criteria. The spatial challenger and the tested refresh controller failed their declared joint retention criteria. The maintained app uses the compact prefix model and deterministic refresh.
+
+\subsection{ETA reliability follow-up}
+We retrained weather-on and weather-off prefix transformers in four held-out-city folds with two seeds and three checkpoints. Adding retrospective weather improved deadline Brier in 2 of 24 matched comparisons. In Porto it reduced mean absolute error by 0.192 minutes on average while increasing mean deadline Brier by 0.00061. These comparisons describe the pinned historical cohorts.
+
+On the original Xi'an cohort, a separate calibration study grouped 800 earlier completed journeys by difficulty estimated at issue time, then evaluated 19,730 paired journeys. At minute eight, the width-capped sensitivity arm raised nominal 80\% interval coverage on the 5,309 long journeys from 47.05\% to 64.46\%. Mean long-trip width increased by 9.1\% within the 10\% guardrail. The probability masses and the fixed-event probabilities were held constant in this interval comparison.
+
+The opt-in Xi'an deadline curve fits seven elapsed-deadline maps from 10 to 40 minutes after start and projects the probabilities to nondecreasing order for each issued forecast. Linear interpolation preserves this order between adjacent knots. Across the three checkpoints and seven fitted deadlines, equal-cell mean Brier was 0.10296 for the projected curve and 0.12460 for the raw CDF. At minute eight for the original 13-minute event, the frozen event calibrator scored 0.08445 and the projected curve scored 0.08510. All 59,190 issued curves were nondecreasing. This replay remains exploratory and the fixed event remains the classroom default.
 
 \section{Conclusion and future work}
 Finite atoms let us state and reproduce the exact probability calculation used in an arrival query. Our replay shows how additional observations change that calculation and the selected set. Across cohorts, point accuracy, calibration and query maintenance answer different scientific questions. Modest local adaptation improved interval coverage, with wider intervals and worse minute-eight Brier under the primary comparison. Fresh incremental storage saved writes while preserving the answer set in the measured historical workload.

@@ -36,6 +36,8 @@ The four-city builder aligns all 99,042 saved states to their atom arrays. It ve
 
 ## Report and slides
 
+The November 23 Chrome rehearsal exercised the actual UI at 3, 5 and 8 minutes, the delayed outcome reveal, reset, the Chengdu deadline switch, the probability math pane, and the offline fallback. A live browser request also selected 3,198 of 19,730 Xi'an journeys at minute 8 through the local SQLite service. Perform the equipment check on the classroom device before presenting.
+
 The [LaTeX sources](../reports/final/) include the revised Sections 1–4, technical methods, visual walkthrough, linked experiments, conclusions, references, and the slide deck. Extract approved notebook figures before compiling:
 
 ```sh
@@ -56,6 +58,8 @@ python scripts/package_classroom.py --report path/to/main.pdf --slides path/to/s
 
 The output ZIP contains the report and deck, both offline demos, the companion reading copy, sources, and an outcome-free derived dataset of all 99,042 issued states. Original provider archives are restored separately through the pinned manifest subject to their source terms.
 
+To include the optional research build, generate it with the [ETA follow-up commands](../experiments/results/eta-reliability-v2/README.md) and `--verify-inference`, then supply `--research-demo outputs/query-lab-research.html` to the package command. The packager verifies the research build's receipt and version. The screenshots under `reports/final/figures/` are captures of the running app during browser rehearsal. The [bounded extension plan](DEMO_ENHANCEMENTS.md) lists the questions, scope, and evidence requirements for future visuals.
+
 ## Workstream verification
 
 | Issues | Evidence |
@@ -66,7 +70,7 @@ The output ZIP contains the report and deck, both offline demos, the companion r
 | #7–#8 | The frozen exploratory protocol and matched Xi'an local experiment record fit/calibration segregation, issued forecasts, and all acceptance criteria. |
 | #9–#10 | SQLite handles version replacement, expiry, completion, raw sums, and the cached fixed event. Replay costs and delayed-refresh disagreement are measured separately. |
 | #11 | The four-city interface exposes mapped journeys, cohort queries, probability calculations, retrospective reveal, and the evidence tables and figures. |
-| #12 | The offline build, walkthrough, fallback, and automated interaction checks are complete. The classroom browser rehearsal is open. |
+| #12 | The full, fallback, and research builds worked in Chrome from the extracted review ZIP. The live SQLite path was also tested in Chrome. The classroom equipment check remains a presentation handoff task. |
 | #13 | The report, slides, companion notebook and derived-data archive are implemented. Final handoff depends on course packaging requirements and group review. |
 | #14 | The matched weather-on/off experiment is complete under its recorded exploratory protocol. |
 | #15 | The active tracker links the remaining handoff checks. |
