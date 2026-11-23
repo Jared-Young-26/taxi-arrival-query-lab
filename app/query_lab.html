@@ -49,8 +49,8 @@
       <div class="section-head"><div><h2 id="query-title">Probability queries</h2><p>Compare journeys at the same elapsed checkpoint. Each deadline is relative to that journey’s recorded start.</p></div></div>
       <div class="panel">
         <div class="controls query-controls">
-          <label>Probability <select id="mode"><option value="calibrated">Calibrated · start + 13 min</option><option value="raw">Raw finite CDF</option></select></label>
-          <label>Deadline after start (min) <input type="number" id="deadline" min="9" max="60" value="13"></label>
+          <label>Probability <select id="mode"><option value="calibrated">Calibrated · start + 13 min</option><option value="raw">Raw finite CDF</option><option id="research-mode" value="research" hidden disabled>Research · calibrated deadline curve</option></select></label>
+          <label>Deadline after start (min) <input type="number" id="deadline" min="9" max="60" step="any" value="13"></label>
           <label>Minimum probability <output id="threshold-label" for="threshold"></output><input type="range" id="threshold" min="0" max="100" value="80"></label>
         </div>
         <p id="query-summary" role="status"></p><p id="query-source"></p><pre id="query-explanation" aria-label="Query predicate"></pre>

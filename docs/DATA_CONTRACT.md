@@ -21,6 +21,7 @@ The model input takes the observed coordinates, supplied destination and allowli
 - `IssuedForecast` adds nonnegative remaining-time atoms in minutes with normalized masses, median, nominal 80% interval and the calibrated deadline probability. The raw CDF sums the atoms at or below the supplied duration. The expanded interval, raw CDF and isotonic event probability have distinct meanings.
 - The event ID is `arrival_by_start_plus_13m`. The UTC deadline is the start time plus 13 minutes. At minutes 3, 5 and 8 the remaining budget is 10, 8 and 5 minutes. The absolute deadline is equal for all three versions of one journey. An arrival exactly at the deadline counts in the event.
 - The calibration is conditional on the checkpoint and event used to fit it. The UI can display a raw CDF for other durations. Calibrated selection for another event requires a version explicitly fitted for that event.
+- The optional `xian-prefix-63810-deadline-v2` research curve applies only to the frozen Xi'an distribution at the three checkpoints. Its separately fitted elapsed deadlines are 10, 13, 16, 20, 25, 30, and 40 minutes. An isotonic projection orders each journey's grid probabilities, and interpolation within the grid preserves order. The API calls this mode `research`. See the [measured calibration and limits](../experiments/results/eta-reliability-v2/README.md).
 
 ## Query and replay integration
 

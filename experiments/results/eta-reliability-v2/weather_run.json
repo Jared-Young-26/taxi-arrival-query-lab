@@ -1,0 +1,20 @@
+{
+  "release": "v0.1.0",
+  "status": "exploratory",
+  "seeds": [
+    63810,
+    63811
+  ],
+  "epochs": 6,
+  "input_hashes": {
+    "outputs/attention/issued/Prefix_transformer_63810.parquet": "e945c569e8c4efb13333727dd33fb09884d6e23623ecd9fc89332e9c44e8fcda",
+    "data/final/Porto_trips.parquet": "df93358875750ff84e39e3be67cd2092b35f7ae8eaa63c6dd33faceb1dce06ac",
+    "data/final/San_Francisco_trips.parquet": "bfcb5890a21db288270c841a6c9299405dc4920114b98e73c3f08e9e1e9f84e4",
+    "data/final/Chengdu_trips.parquet": "6cb6b5ffb716f4409630a71161fefaad825306e95d040c6d6e595dc8a73b13e1",
+    "data/final/Xi_an_trips.parquet": "f68a65dadcfe98cd36b153d36c0aba54618c5dc8f34d44895a1b49307d3ce46c",
+    "data/raw/Porto_weather.json": "f5370a729940bf27ced36d25e734a9e775af34b82ad77edacca22f5f9c8d9c7b",
+    "data/raw/San_Francisco_weather.json": "6d78ae0f4dbbbe3258cc7330f3328183a67b6f878e51a6d6b065cb1aefe10a3a",
+    "data/raw/Chengdu_weather.json": "defa2d250f75f72855357bf7964775ebc003fffba71b1c856df79ae6aa4046b2",
+    "data/raw/Xi_an_weather.json": "7d8c91d29f37038fff7676754bf7b957072e0278315cd3cc9bb31a35a9a45e4f"
+  }
+}

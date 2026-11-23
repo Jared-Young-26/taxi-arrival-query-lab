@@ -43,6 +43,8 @@ test("inclusive atoms, isotonic interpolation and independent possible worlds", 
   assert.deepEqual(math.arrivalCount([1, 0]).mass, [0, 1, 0]);
   assert.throws(() => math.arrivalCount([]), RangeError);
   assert.throws(() => math.query({mode: "calibrated", deadline: 20}));
+  near(math.probabilityAt({research: [[.2, .6, 1]]}, 0, 0, "research", 15, [10, 20, 30]), .4);
+  assert.throws(() => math.probabilityAt({research: [[.2, 1]]}, 0, 0, "research", 9, [10, 30]), RangeError);
 });
 
 class NodeStub {
@@ -90,9 +92,23 @@ test("a clean UI supports the Xi’an walkthrough, switching cities, raw queries
   get("reveal").fire("click");
   assert.equal(outcomeReads, 1);
   assert.match(get("outcome").textContent, /487 s.*Deadline met/);
+  assert.equal(get("research-mode").hidden, !data.researchCurve);
+  if (data.researchCurve) {
+    get("mode").value = "research";
+    get("mode").fire("change");
+    get("deadline").value = "18";
+    get("deadline").fire("change");
+    const cohort = data.cohorts["Xi'an"], block = cohort.steps[8];
+    const index = cohort.ids.indexOf(data.defaultCase);
+    const expected = .5 * (block.research[index][2] + block.research[index][3]);
+    assert.equal(get("probability").textContent, (expected * 100).toFixed(2) + "%");
+    assert.match(get("event").textContent, /Interpolated research estimate/);
+    assert.match(get("query-source").textContent, /research deadline curve/);
+  }
   get("city").value = "Chengdu";
   get("city").fire("change");
   assert.match(get("query-summary").textContent, /44 of 109 Chengdu.*minute 3/);
+  assert.equal(get("research-mode").hidden, true);
   assert.equal(get("outcome").hidden, true);
   get("mode").value = "raw";
   get("mode").fire("change");
