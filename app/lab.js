@@ -615,7 +615,7 @@
       const shift = scenario.probability - c.observed.probability, item = make("li");
       const values = Object.entries(scenario.values).map(([k, v]) =>
         v.toFixed(1) + (k === "temperature_2m" ? "°C" : k === "precipitation" ? " mm" : " km/h")).join(", ");
-      const name = make("span", "", scenario.scenario === "typical_weather" ? "Average weather" : scenario.label);
+      const name = make("span", "", scenario.scenario === "typical_weather" ? "Average weather" : scenario.label.replace(" for this city", ""));
       if (values) name.append(" ", make("small", "", values));
       const track = make("span", "shift-track"), fill = make("span", shift < 0 ? "down" : "");
       const span = Math.min(50, Math.abs(shift) * 100 * 2.5);
@@ -625,6 +625,12 @@
       list.append(item);
     }
   }
+
+  const valueText = (values) => {
+    const parts = Object.entries(values || {}).map(([k, v]) =>
+      v.toFixed(1) + (k === "temperature_2m" ? " °C" : k === "precipitation" ? " mm" : " km/h"));
+    return parts.length ? " (" + parts.join(", ") + ")" : "";
+  };
 
   // What moves the probability? Mean shift per input change, across a whole city and minute. ---------
   function whatifCard() {
@@ -644,7 +650,8 @@
       rows.forEach((row, i) => {
         const y = top + rowH * (i + 0.5), weather = row.kind === "weather" || row.scenario === "typical_weather";
         ctx.fillStyle = INK; ctx.textAlign = "right"; ctx.font = (i === 0 ? "700 " : "") + "12px system-ui, sans-serif";
-        ctx.fillText(row.kind === "typical" ? row.label.replace(" at training average", " → average") : row.label, left - 10, y);
+        ctx.fillText(row.kind === "typical" ? row.label.replace(" at training average", " → average") :
+                     row.label.replace(" for this city", "") + valueText(row.values), left - 10, y);
         ctx.font = "12px system-ui, sans-serif";
         ctx.fillStyle = weather ? WEATHER : PREFIX;
         ctx.fillRect(left, y - rowH * 0.3, Math.max(1, x(row.mean_abs_shift) - left), rowH * 0.6);

@@ -61,11 +61,11 @@ def weather_scenarios(observed):
     scenarios = [("dry_calm", "Dry and calm", {"precipitation": 0.0, "wind_speed_10m": float(wind.quantile(.1))})]
     wet = rain[rain > 0]
     if len(wet) >= MIN_WET_STATES:
-        scenarios.append(("heavy_rain", "Heavy rain", {"precipitation": float(wet.quantile(.95))}))
+        scenarios.append(("heavy_rain", "Wettest hour for this city", {"precipitation": float(wet.quantile(.95))}))
     scenarios += [
-        ("strong_wind", "Strong wind", {"wind_speed_10m": float(wind.quantile(.95))}),
-        ("cold", "Cold hour", {"temperature_2m": float(temperature.quantile(.05))}),
-        ("hot", "Warm hour", {"temperature_2m": float(temperature.quantile(.95))}),
+        ("strong_wind", "Windiest hour for this city", {"wind_speed_10m": float(wind.quantile(.95))}),
+        ("cold", "Coldest hour for this city", {"temperature_2m": float(temperature.quantile(.05))}),
+        ("hot", "Warmest hour for this city", {"temperature_2m": float(temperature.quantile(.95))}),
     ]
     return scenarios
 

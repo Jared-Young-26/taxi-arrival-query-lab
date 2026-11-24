@@ -25,9 +25,9 @@ It then stores:
 - **Attention.** Per head, the encoder's attention from the newest minute row (the one the forecast head
   reads) to every observed row. Attention shows where the encoder pooled the GPS rows; it is not a causal
   attribution, and the head also reads 17 context numbers that attention does not cover.
-- **What-ifs.** Each state re-scored with one input changed: dry and calm, heavy rain (95th percentile of
-  that city's wet issue hours, when there are at least 20), strong wind (95th percentile), a cold or warm
-  hour (5th and 95th percentiles), or one context group (route, motion, clock, all weather) set to its
+- **What-ifs.** Each state re-scored with one input changed: dry and calm, the wettest hour for the city
+  (95th percentile of its wet issue hours, when there are at least 20), the windiest (95th percentile), the
+  coldest or warmest (5th and 95th percentiles), or one context group (route, motion, clock, all weather) set to its
   source-training average. Values never leave the range the city's own issue hours saw. Each row is
   compared with the fresh observed-input run, not with the stored release.
 
