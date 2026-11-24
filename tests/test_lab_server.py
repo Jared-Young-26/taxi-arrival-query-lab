@@ -54,7 +54,7 @@ class LabServerTests(unittest.TestCase):
         self.assertIn('<body data-backend="lab">', html)
         self.assertIn("connect-src 'self'", response.getheader("Content-Security-Policy"))
         self.assertIn('id="lab-explorer"', html)
-        self.assertIn('id="grid-rows"', html)
+        self.assertIn('id="grid-heat"', html)
         self.assertIn('<script type="application/json" id="outcome-data">{}</script>', html)
         data = page_data(REPO, self.lab)
         self.assertEqual(len(data["trips"]), 5)
