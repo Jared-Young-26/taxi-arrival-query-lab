@@ -51,7 +51,16 @@ def evidence_for(root):
              "disagreement": float(row["decision_disagreement"])}
             for row in csv.DictReader(stream)
         ]
-    return {"reliability": reliability, "policies": policies}
+    # Selected-set reliability at the 80% classroom threshold for the displayed model and city.
+    with (results / "paired-evaluation-v1/metrics.csv").open(encoding="utf-8", newline="") as stream:
+        selection = [
+            {"checkpoint_min": int(row["checkpoint_min"]), "journeys": int(row["journeys"]),
+             "selected": int(row["selected"]), "mean_promise": float(row["mean_promise"]),
+             "observed_success": float(row["observed_success"])}
+            for row in csv.DictReader(stream)
+            if row["city"] == "Xi'an" and row["cohort"] == "all" and row["method"] == "prefix-63810"
+        ]
+    return {"reliability": reliability, "policies": policies, "selection": selection}
 
 
 def inline_json(value):

@@ -10,92 +10,109 @@
 <body>
   <header class="topbar">
     <div class="frame topbar-inner">
-      <a href="#replay" class="wordmark">Taxi Arrival Query Lab</a>
-      <nav aria-label="Demo sections"><a href="#replay">Journey replay</a><a href="#evidence">Evidence</a></nav>
+      <span class="wordmark">Taxi Arrival Query Lab</span>
+      <span class="badge historical">Recorded Xi’an trip <span id="journey"></span></span>
     </div>
   </header>
-  <main class="frame" id="replay">
-    <div class="intro">
-      <div><h1>Journey replay</h1><p>How new GPS observations change an arrival-deadline query.</p></div>
-      <span class="badge historical">Historical Xi’an replay</span>
-    </div>
+  <main class="frame">
     <p id="load-error" class="error" role="alert" hidden></p>
     <noscript><p class="error">Enable JavaScript to play this local demo.</p></noscript>
 
     <div id="workspace" hidden>
-      <dl class="facts card">
-        <div><dt>Journey</dt><dd id="journey"></dd></div>
-        <div><dt>Fixed arrival deadline</dt><dd>Recorded start + 13 min <small id="deadline-clock"></small></dd></div>
-        <div><dt>Forecast model</dt><dd>Source-only prefix transformer <small id="model-version"></small></dd></div>
-      </dl>
-
-      <section class="card playback" aria-label="Replay controls">
-        <div class="playback-header">
-          <h2>Observation checkpoint</h2>
-          <div class="actions"><button id="play" class="primary" type="button">Play</button><button id="reset" type="button">Reset</button></div>
-        </div>
-        <label class="visually-hidden" for="scrub">Observation checkpoint</label>
-        <input id="scrub" type="range" min="0" max="2" step="1" value="0">
-        <div class="steps" aria-label="Checkpoint quick controls">
-          <button type="button" data-step="0" aria-pressed="true"><strong>Minute 3</strong><span></span></button>
-          <button type="button" data-step="1" aria-pressed="false"><strong>Minute 5</strong><span></span></button>
-          <button type="button" data-step="2" aria-pressed="false"><strong>Minute 8</strong><span></span></button>
-        </div>
+      <section class="mission" aria-labelledby="question">
+        <p class="eyebrow">The question</p>
+        <h1 id="question">Will this taxi arrive within 13 minutes of pickup?</h1>
+        <p class="lede">A model turns live GPS into a probability. A database query keeps only taxis that are <strong>at least <span id="threshold-echo">80%</span> likely</strong> to make it.</p>
       </section>
-      <p id="current-status" class="visually-hidden" role="status"></p>
 
-      <div class="replay-grid">
-        <section class="card pane" aria-labelledby="gps-title">
-          <h2 id="gps-title">Observed GPS</h2>
-          <p class="subtle" id="gps-caption"></p>
-          <canvas id="map" class="map" role="img" aria-label="Observed GPS path and supplied destination"></canvas>
-          <div class="legend"><span class="observed">Observed GPS</span><span class="latest">Latest observation</span><span class="destination">Supplied destination</span><span id="later-legend" class="later" hidden>Later recorded GPS</span></div>
+      <nav class="story" aria-label="Story steps">
+        <ol class="chips">
+          <li><button type="button" data-step="0" aria-pressed="true"><small>1</small><strong>Minute 3</strong><span></span></button></li>
+          <li><button type="button" data-step="1" aria-pressed="false"><small>2</small><strong>Minute 5</strong><span></span></button></li>
+          <li><button type="button" data-step="2" aria-pressed="false"><small>3</small><strong>Minute 8</strong><span></span></button></li>
+          <li><button type="button" id="reveal" aria-pressed="false" aria-controls="outcome" disabled><small>4</small><strong>What happened</strong><span id="reveal-hint">after minute 8</span></button></li>
+          <li><button type="button" id="story-cohort" aria-pressed="false"><small>5</small><strong>All Xi’an trips</strong><span id="cohort-chip"></span></button></li>
+          <li><button type="button" id="story-takeaway" aria-pressed="false"><small>6</small><strong>Takeaway</strong><span>so what?</span></button></li>
+        </ol>
+        <div class="story-actions">
+          <button id="play" class="primary" type="button">Play</button>
+          <button id="next" type="button">Next</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+        <label class="visually-hidden" for="scrub">Checkpoint</label>
+        <input id="scrub" class="visually-hidden" type="range" min="0" max="2" step="1" value="0">
+      </nav>
+
+      <p id="narration" class="narration" role="status"></p>
+
+      <div class="stage">
+        <section class="card pane" aria-labelledby="map-title">
+          <div class="pane-head"><h2 id="map-title">Where the taxi is</h2><span class="clock" id="clock"></span></div>
+          <canvas id="map" class="map" role="img" aria-label="Observed GPS path and drop-off point"></canvas>
+          <div class="legend"><span class="observed">GPS so far</span><span class="latest">Taxi now</span><span class="destination">Drop-off</span><span id="later-legend" class="later" hidden>Rest of the trip</span></div>
+          <dl class="stats">
+            <div><dt>GPS pings</dt><dd id="pings"></dd></div>
+            <div><dt>To drop-off</dt><dd id="distance"></dd></div>
+            <div><dt>Until deadline</dt><dd id="remaining"></dd></div>
+          </dl>
         </section>
-        <section class="card pane" aria-labelledby="forecast-title">
-          <h2 id="forecast-title">Arrival forecast</h2>
-          <p class="subtle" id="remaining"></p>
-          <div class="probability"><strong id="probability"></strong><div><p>Calibrated chance of arriving by the deadline</p><span id="membership" class="badge"></span></div></div>
-          <dl class="summary"><div><dt>Median remaining</dt><dd id="median"></dd></div><div><dt>Nominal 80% interval</dt><dd id="interval"></dd></div></dl>
-          <h3>Raw remaining-time CDF</h3>
-          <canvas id="cdf" class="cdf" role="img" aria-label="Cumulative raw forecast probability by remaining time"></canvas>
-          <p class="subtle" id="cdf-caption"></p>
+
+        <section class="card pane" id="forecast-view" aria-labelledby="forecast-title">
+          <div class="pane-head"><h2 id="forecast-title">Chance it arrives on time</h2><span id="membership" class="badge"></span></div>
+          <p class="big"><strong id="probability"></strong></p>
+          <div class="gauge" aria-hidden="true"><div class="gauge-track"><div id="gauge-fill" class="gauge-fill"></div><div id="gauge-bar" class="gauge-bar"></div></div><span id="gauge-label" class="gauge-label"></span></div>
+          <h3>Confidence over the trip</h3>
+          <canvas id="timeline" class="timeline" role="img" aria-label="Arrival probability at each checkpoint against the threshold"></canvas>
+          <p id="outcome" class="outcome" role="status" hidden></p>
+        </section>
+
+        <section class="card pane" id="cohort-view" aria-labelledby="cohort-title" hidden>
+          <div class="pane-head"><h2 id="cohort-title">Did the promises come true?</h2></div>
+          <p class="subtle" id="cohort-caption"></p>
+          <canvas id="cohort" class="cohort" role="img" aria-label="Promised versus observed on-time rate for selected Xi'an trips"></canvas>
+          <div class="legend"><span class="promised">Promised (average probability)</span><span class="actual">Actually arrived on time</span></div>
+        </section>
+
+        <section class="card pane takeaway" id="takeaway-view" aria-labelledby="takeaway-title" hidden>
+          <div class="pane-head"><h2 id="takeaway-title">Takeaway</h2></div>
+          <ol class="points">
+            <li><strong>The query is exact.</strong><span>Given the model’s distribution, the database returns exactly the taxis with P ≥ the threshold.</span></li>
+            <li><strong>The probability is not automatically honest.</strong><span id="takeaway-gap"></span></li>
+            <li><strong>More GPS, better promises.</strong><span id="takeaway-trend"></span></li>
+          </ol>
         </section>
       </div>
 
-      <section class="card pane query" aria-labelledby="query-title">
-        <div class="query-header">
-          <div><h2 id="query-title">Probability query</h2><p class="subtle">Select the replayed journey when its calibrated probability meets the threshold.</p></div>
+      <section class="card query" aria-labelledby="query-title">
+        <div class="query-head">
+          <h2 id="query-title">The database query</h2>
           <div class="threshold"><label for="threshold">Minimum probability <output id="threshold-label" for="threshold"></output></label><input id="threshold" type="range" min="0" max="100" value="80"></div>
         </div>
+        <code class="sql">SELECT trip WHERE P(arrive by pickup + 13 min) ≥ <span id="sql-threshold"></span></code>
         <div class="horizontal"><table>
-          <thead><tr><th scope="col">Journey</th><th scope="col">Checkpoint</th><th scope="col">Probability</th><th scope="col">Query result</th><th scope="col">Forecast age</th></tr></thead>
-          <tbody><tr><td id="query-trip"></td><td id="query-minute"></td><td id="query-probability"></td><td id="query-state"></td><td id="age"></td></tr></tbody>
+          <thead><tr><th scope="col">Trip</th><th scope="col">Checkpoint</th><th scope="col">Probability</th><th scope="col">Result</th></tr></thead>
+          <tbody><tr><td id="query-trip"></td><td id="query-minute"></td><td id="query-probability"></td><td id="query-state"></td></tr></tbody>
         </table></div>
-        <details><summary>Forecast and calibration versions</summary><p id="versions"></p><p id="issued"></p><p>The deadline stays fixed throughout the replay. A different deadline would require a matching event calibrator.</p></details>
-        <div class="reveal"><button id="reveal" type="button" disabled aria-controls="outcome" aria-expanded="false">Reveal recorded outcome</button><p id="reveal-hint" class="subtle">Available at minute 8.</p></div>
-        <p id="outcome" class="outcome" role="status" hidden></p>
-      </section>
-
-      <section class="evidence" id="evidence" aria-labelledby="evidence-title">
-        <h2 id="evidence-title">Evidence from the Xi’an cohort</h2>
-        <div class="replay-grid">
-          <div class="card pane">
-            <h3>Forecast reliability at minute 8</h3><p class="subtle" id="reliability-cohort"></p>
-            <div class="horizontal"><table>
-              <thead><tr><th scope="col">Cohort / method</th><th scope="col">Coverage</th><th scope="col">Width</th><th scope="col">Brier</th></tr></thead>
-              <tbody id="reliability"></tbody>
-            </table></div>
-            <p class="subtle">Coverage is the share of actual arrivals inside a nominal 80% interval. Lower Brier scores indicate more accurate deadline probabilities.</p>
+        <details>
+          <summary>Show the math behind this number</summary>
+          <div class="math">
+            <div>
+              <h3>Remaining-time distribution (raw model output)</h3>
+              <canvas id="cdf" class="cdf" role="img" aria-label="Cumulative raw forecast probability by remaining time"></canvas>
+              <p class="subtle" id="cdf-caption"></p>
+            </div>
+            <dl class="facts">
+              <div><dt>Median time left</dt><dd id="median"></dd></div>
+              <div><dt>Nominal 80% interval</dt><dd id="interval"></dd></div>
+              <div><dt>Deadline</dt><dd id="deadline-clock"></dd></div>
+              <div><dt>Model</dt><dd id="model-version"></dd></div>
+              <div><dt>Forecast age</dt><dd id="age"></dd></div>
+              <div><dt>Issued</dt><dd id="issued"></dd></div>
+            </dl>
           </div>
-          <div class="card pane">
-            <h3>Replay refresh costs</h3><p class="subtle">Historical SQLite replay at the 80% query threshold.</p>
-            <div class="horizontal"><table>
-              <thead><tr><th scope="col">Refresh</th><th scope="col">Writes</th><th scope="col">Disagreement with fresh</th></tr></thead>
-              <tbody id="policies"></tbody>
-            </table></div>
-            <p class="subtle">Fresh incremental refresh preserves the fresh results while writing fewer forecast versions.</p>
-          </div>
-        </div>
+          <p class="subtle" id="versions"></p>
+          <p class="subtle">The calibrated probability maps the raw value through an isotonic calibrator fitted for this fixed deadline. A different deadline would need its own calibrator.</p>
+        </details>
       </section>
     </div>
   </main>

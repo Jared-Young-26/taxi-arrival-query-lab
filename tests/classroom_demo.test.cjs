@@ -93,6 +93,12 @@ test("offline export carries pinned forecast inputs and a separate retrospective
   }
   assert.equal(evidence.reliability.length, 6);
   assert.equal(evidence.policies.length, 4);
+  const selection = Object.fromEntries(evidence.selection.map((row) => [row.checkpoint_min, row]));
+  assert.deepEqual(Object.keys(selection), ["3", "5", "8"]);
+  assert.deepEqual([3, 5, 8].map((m) => selection[m].selected), [5641, 3943, 3198]);
+  assert.deepEqual([3, 5, 8].map((m) => (100 * selection[m].observed_success).toFixed(2)), ["58.96", "73.17", "89.74"]);
+  assert.deepEqual([3, 5, 8].map((m) => (100 * selection[m].mean_promise).toFixed(2)), ["91.99", "92.04", "92.51"]);
+  assert(evidence.selection.every((row) => row.journeys === 19730));
 });
 
 test("fresh start plays the three recorded checkpoints and reveals the outcome only on request", () => {
@@ -137,4 +143,34 @@ test("scrubbing cancels playback and the threshold changes the cohort query resu
   get("reset").fire("click");
   assert.equal(get("threshold-label").textContent, "80%");
   expectCheckpoint(get, 3, "86.30%", "Included");
+});
+
+test("Next walks the six story steps and only reads the outcome when it is reached", () => {
+  const app = cleanStart(), {get} = app;
+  assert.equal(get("forecast-view").hidden, false);
+  assert.equal(get("cohort-view").hidden, true);
+  assert.match(get("narration").textContent, /86\.3%.*in the query/);
+  get("next").fire("click");
+  expectCheckpoint(get, 5, "64.90%", "Excluded");
+  assert.match(get("narration").textContent, /Stuck.*64\.9%.*out of the query/);
+  get("next").fire("click");
+  expectCheckpoint(get, 8, "92.19%", "Included");
+  assert.equal(app.readCount(), 0);
+  get("next").fire("click");
+  assert.equal(app.readCount(), 1);
+  assert.equal(get("outcome").hidden, false);
+  assert.match(get("narration").textContent, /arrived 8 min 7 s after pickup/);
+  get("next").fire("click");
+  assert.equal(get("cohort-view").hidden, false);
+  assert.equal(get("forecast-view").hidden, true);
+  assert.match(get("cohort-caption").textContent, /5,641 at minute 3, 3,943 at minute 5, 3,198 at minute 8/);
+  get("next").fire("click");
+  assert.equal(get("takeaway-view").hidden, false);
+  assert.match(get("takeaway-gap").textContent, /promised 92\.0% but only 59\.0% arrived on time/);
+  assert.match(get("takeaway-trend").textContent, /33 → 19 → 3 points/);
+  get("reset").fire("click");
+  expectCheckpoint(get, 3, "86.30%", "Included");
+  assert.equal(get("forecast-view").hidden, false);
+  assert.equal(get("takeaway-view").hidden, true);
+  assert.equal(get("outcome").hidden, true);
 });
