@@ -80,6 +80,8 @@ class LabServerTests(unittest.TestCase):
         self.assertIn("brier", self.json("/api/reliability?city=Porto&checkpoint=3"))
         self.assertTrue(self.json("/api/weather?city=Porto&checkpoint=3")["available"])
         self.assertEqual(len(self.json("/api/weather?trip=" + trip.replace(" ", "%20"))["checkpoints"]), 3)
+        self.assertEqual(self.json("/api/attention?city=Porto&checkpoint=3"), {"available": False})
+        self.assertEqual(self.json("/api/whatif?trip=" + trip.replace(" ", "%20")), {"available": False})
         grid = self.json("/api/grid?threshold=0.5&mode=raw&deadline=20")
         self.assertEqual(len(grid["rows"]), 12)
         self.assertEqual(self.json("/api/meta")["report"]["states"], 36)

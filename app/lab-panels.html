@@ -25,6 +25,13 @@
           <div class="brier-pair" id="ws-brier"></div>
           <p class="scope-note">Matched retrains with and without weather inputs, two seeds each. Historical weather at the issue hour.</p>
         </section>
+        <section class="card lab-card whatif" aria-labelledby="wi-title">
+          <div class="pane-head"><h2 id="wi-title">What moves the probability?</h2><span class="scope-tag">exploratory</span></div>
+          <p class="takeaway" id="wi-takeaway"></p>
+          <canvas id="wi-chart" class="wi-chart" role="img" aria-label="Average change in each trip's probability when one input is changed"></canvas>
+          <div class="legend"><span class="i-weather">Weather changed</span><span class="i-other">Trip inputs set to average</span></div>
+          <p class="scope-note">The classroom model itself, re-run on every trip with one input changed and nothing retrained. Weather values come from this city's own records.</p>
+        </section>
       </div>
 
       <h2 class="lab-section-title">Across all four cities</h2>

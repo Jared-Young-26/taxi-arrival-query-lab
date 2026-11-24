@@ -328,7 +328,7 @@
     ctx.strokeStyle = GRID; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(left, axis); ctx.lineTo(right, axis); ctx.stroke();
     ctx.fillStyle = MUTED; ctx.textAlign = "center";
-    for (let m = 0; m <= end; m += 4) ctx.fillText(m ? String(m) : "pickup", x(m) + (m ? 0 : 14), axis + 13);
+    for (let m = 0; m <= end - 3; m += 4) ctx.fillText(m ? String(m) : "pickup", x(m) + (m ? 0 : 14), axis + 13);
     ctx.textAlign = "right"; ctx.fillText("min", right, axis + 13);
     ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(x(deadline), 6); ctx.lineTo(x(deadline), axis); ctx.stroke(); ctx.setLineDash([]);
@@ -402,9 +402,11 @@
         if (result.trip_id === weatherTrip || result.available === false) { weatherData = result; tripWeather(); }
       }).catch(() => {});
     }
-    const memo = [weatherTrip, state.index, Boolean(weatherData), lab.threshold(), $("tw-chart").getBoundingClientRect().width].join("|");
+    const memo = [weatherTrip, state.index, Boolean(weatherData), Boolean(whatifData), lab.threshold(),
+                  $("tw-chart").getBoundingClientRect().width].join("|");
     if (tripWeather.memo === memo) return;
     tripWeather.memo = memo;
+    tripWhatif(state);
     const s = state.index >= 0 ? state.trip.checkpoints[state.index] : state.trip.checkpoints[0];
     const w = s.weather || {}, tiles = $("tw-tiles");
     tiles.replaceChildren();
@@ -447,7 +449,217 @@
         " pts on average" + (Math.abs(mean) < 0.03 ? ", about the same as the gap between two training runs." : "."));
   }
 
-  lab.onDraw = () => { futures(); tripWeather(); };
+  // Inside the model: GPS -> minute rows -> attention from the newest row -> 13 futures -> chance. ------
+  // Attention comes from re-running the frozen model (lab_db build --inference); without it the stage says so.
+  const WEATHER = "#3b6fa0";
+  let pipeTrip = null, pipeAttention = null, pipeHead = "mean", pipeAnim = null;
+  const cityAttention = new Map();
+  function attentionFor(state) {
+    if (pipeTrip !== state.trip.trip_id) {
+      pipeTrip = state.trip.trip_id;
+      pipeAttention = null;
+      api("/api/attention", {trip: pipeTrip}).then((result) => {
+        if (result.trip_id === pipeTrip || result.available === false) { pipeAttention = result; pipeline(true); }
+      }).catch(() => { pipeAttention = {available: false}; });
+    }
+    const key = state.trip.city + "|" + (state.index >= 0 ? state.trip.checkpoints[state.index].checkpoint_min : 3);
+    if (!cityAttention.has(key)) {
+      cityAttention.set(key, null);
+      const [name, m] = key.split("|");
+      api("/api/attention", {city: name, checkpoint: m}).then((result) => { cityAttention.set(key, result); pipeline(true); })
+        .catch(() => cityAttention.set(key, {available: false}));
+    }
+    return cityAttention.get(key);
+  }
+  const headValue = (row) => (pipeHead === "mean" ? row.mean ?? row.reduce((a, b) => a + b, 0) / row.length : row[Number(pipeHead)]);
+
+  function drawPipeline(t, state) {
+    const [ctx, width, height] = canvas("pipe-chart");
+    const index = Math.max(0, state.index), s = state.trip.checkpoints[index], waiting = state.index < 0;
+    const city = attentionFor(state), gap = width < 640 ? 34 : 70;
+    const panels = [[0, 0, width * 0.4, height], [width * 0.4 + gap, 0, width * 0.6 - gap, height]];
+    const titles = width < 640 ? ["Minute rows", "Attention"] : ["Minute rows it reads", "Attention from the newest row"];
+    const base = waiting ? 0.4 : 1, clamp = (v) => Math.max(0, Math.min(1, v));
+    ctx.globalAlpha = base;
+    panels.forEach(([x, y], i) => {
+      ctx.fillStyle = t > i ? INK : FEW;
+      ctx.beginPath(); ctx.arc(x + 9, y + 11, 9, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "700 11px system-ui, sans-serif";
+      ctx.fillText(String(i + 1), x + 9, y + 11);
+      ctx.fillStyle = t > i ? INK : MUTED; ctx.textAlign = "left"; ctx.font = "700 12px system-ui, sans-serif";
+      ctx.fillText(titles[i], x + 24, y + 11);
+    });
+    ctx.font = "12px system-ui, sans-serif";
+
+    // 1. Minute rows: the nine-by-six tokens the encoder reads, one row per minute, newest outlined.
+    const [x2, y2, w2, h2] = panels[0];
+    const valid = s.token_valid.filter(Boolean).length, rows = s.token_values.slice(0, valid);
+    const label = 24, rowH = Math.min(24, (h2 - 52) / 9), top2 = y2 + 30, cellW = (w2 - label) / 6;
+    const rowY = (r) => top2 + r * rowH + rowH / 2;
+    const columns = [0, 1, 2, 3, 4, 5].map((c) => { const v = rows.map((row) => row[c]); return [Math.min(...v), Math.max(...v)]; });
+    rows.forEach((row, r) => {
+      const k = clamp(t * valid - r);
+      if (k <= 0) return;
+      ctx.globalAlpha = base * k;
+      ctx.fillStyle = r === valid - 1 ? INK : MUTED; ctx.textAlign = "right"; ctx.font = (r === valid - 1 ? "700 " : "") + "11px system-ui, sans-serif";
+      ctx.fillText(r + "′", x2 + label - 6, rowY(r));
+      row.forEach((v, c) => {
+        const [lo, hi] = columns[c], a = 0.15 + 0.75 * (hi > lo ? (v - lo) / (hi - lo) : 0.5);
+        ctx.fillStyle = `rgb(${Math.round(243 - 223 * a)}, ${Math.round(238 - 122 * a)}, ${Math.round(226 - 117 * a)})`;
+        ctx.fillRect(x2 + label + c * cellW + 1, rowY(r) - rowH / 2 + 1, cellW - 2, rowH - 2);
+      });
+      if (r === valid - 1) { ctx.strokeStyle = TAXI; ctx.lineWidth = 2.5; ctx.strokeRect(x2 + label, rowY(r) - rowH / 2, w2 - label, rowH); }
+    });
+    ctx.globalAlpha = base;
+    ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif";
+    ctx.fillText(width < 640 ? "6 numbers per minute" : "along · across · to goal · speed · fix age · minute", x2 + label, y2 + h2 - 4);
+    ctx.font = "12px system-ui, sans-serif";
+
+    // 2. Attention from the newest row (the one the forecast head reads) to every row, per head or averaged.
+    const [x3, y3, w3, h3] = panels[1];
+    const mine = pipeAttention && pipeAttention.available && pipeAttention.checkpoints ?
+      pipeAttention.checkpoints.find((c) => c.checkpoint_min === s.checkpoint_min) : null;
+    const average = city && city.available && city.rows ? city.rows : null;
+    if (!mine) {
+      ctx.fillStyle = MUTED; ctx.textAlign = "left";
+      wrapText(ctx, pipeAttention && pipeAttention.available === false ?
+        "Attention appears after the database is built with --inference." : "Loading…", x3, y3 + 44, w3, 16);
+    } else {
+      const weights = mine.heads.map((row) => headValue(row));
+      const ghosts = average ? average.map((row) => (pipeHead === "mean" ? row.mean : row.heads[Number(pipeHead)])) : [];
+      const most = Math.max(...weights, ...ghosts, 1e-6), k = clamp(t - 1), barW = w3 - 48;
+      weights.forEach((wgt, r) => {
+        const yy = rowY(r);
+        ctx.strokeStyle = PREFIX; ctx.globalAlpha = base * k * (0.12 + 0.88 * wgt / most);
+        ctx.lineWidth = 1 + 10 * wgt / most;
+        ctx.beginPath(); ctx.moveTo(x2 + w2 + 2, rowY(valid - 1));
+        ctx.bezierCurveTo(x2 + w2 + gap * 0.6, rowY(valid - 1), x3 - gap * 0.6, yy, x3 - 2, yy); ctx.stroke();
+        ctx.globalAlpha = base;
+        if (ghosts[r] !== undefined) { ctx.fillStyle = "#e3dccb"; ctx.fillRect(x3, yy - rowH / 2 + 2, barW * ghosts[r] / most, rowH - 4); }
+        ctx.fillStyle = PREFIX; ctx.fillRect(x3, yy - rowH / 2 + 6, barW * wgt / most * k, rowH - 12);
+        if (k > 0.6) {
+          ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif";
+          ctx.fillText(pct0(wgt), x3 + barW * Math.max(wgt, ghosts[r] || 0) / most + 4, yy);
+          ctx.font = "12px system-ui, sans-serif";
+        }
+      });
+      ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif";
+      ctx.fillText(width < 640 ? "+ 17 trip numbers" : "The head also reads 17 trip numbers: route, speed, clock, weather.", x3, y3 + h3 - 4);
+      ctx.font = "12px system-ui, sans-serif";
+    }
+    ctx.globalAlpha = 1;
+
+    if (waiting) say("pipe-takeaway", "The first forecast is issued at minute " + s.checkpoint_min + ".");
+    else if (mine) {
+      const weights = mine.heads.map((row) => headValue(row)), top = weights.indexOf(Math.max(...weights));
+      const avg = average && average[top] ? (pipeHead === "mean" ? average[top].mean : average[top].heads[Number(pipeHead)]) : null;
+      const which = top === valid - 1 ? "itself, minute " + top : "minute " + top;
+      say("pipe-takeaway", (pipeHead === "mean" ? "The newest" : "Head " + (Number(pipeHead) + 1) + ": the newest") +
+          " row looks hardest at " + which + " (" + pct0(weights[top]) + ")" +
+          (avg !== null ? "; a typical " + NAMES[state.trip.city] + " trip: " + pct0(avg) + "." : "."));
+    } else say("pipe-takeaway", "");
+  }
+
+  function wrapText(ctx, text, x, y, width, line) {
+    let row = "";
+    for (const word of text.split(" ")) {
+      if (ctx.measureText(row + word).width > width && row) { ctx.fillText(row.trim(), x, y); y += line; row = ""; }
+      row += word + " ";
+    }
+    ctx.fillText(row.trim(), x, y);
+  }
+
+  function pipeline(dataArrived) {
+    const state = lab.state();
+    const key = state.trip.trip_id + ":" + state.index;
+    if (pipeAnim && pipeAnim.key === key) {
+      if (dataArrived || !pipeAnim.frame) drawPipeline(pipeAnim.t, state);
+      return;
+    }
+    if (pipeAnim && pipeAnim.frame) window.cancelAnimationFrame(pipeAnim.frame);
+    const started = performance.now();
+    pipeAnim = {key, t: 0, frame: null};
+    const step = (time) => {
+      pipeAnim.t = Math.min(2, (time - started) / 800);
+      drawPipeline(pipeAnim.t, lab.state());
+      pipeAnim.frame = pipeAnim.t < 2 ? window.requestAnimationFrame(step) : null;
+    };
+    pipeAnim.frame = window.requestAnimationFrame(step);
+  }
+  $("pipe-replay").addEventListener("click", () => { pipeAnim = null; pipeline(); });
+  for (const button of $("pipe-heads").querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      pipeHead = button.dataset.head;
+      pressed("pipe-heads", (b) => b.dataset.head === pipeHead);
+      if (pipeAnim) drawPipeline(pipeAnim.t, lab.state());
+    });
+  }
+
+  // What if the weather were different? The frozen model on this trip with one weather input changed. --
+  let whatifTrip = null, whatifData = null;
+  function tripWhatif(state) {
+    if (whatifTrip !== state.trip.trip_id) {
+      whatifTrip = state.trip.trip_id;
+      whatifData = null;
+      api("/api/whatif", {trip: whatifTrip}).then((result) => {
+        if (result.trip_id === whatifTrip || result.available === false) { whatifData = result; tripWeather.memo = null; tripWeather(); }
+      }).catch(() => {});
+    }
+    const box = $("tw-whatif"), list = $("tw-whatif-rows");
+    const c = whatifData && whatifData.available && state.index >= 0 ? whatifData.checkpoints[state.index] : null;
+    box.hidden = !c || !c.observed;
+    if (box.hidden) return;
+    list.replaceChildren();
+    const rows = c.scenarios.filter((x) => x.kind === "weather" || x.scenario === "typical_weather");
+    for (const scenario of rows) {
+      const shift = scenario.probability - c.observed.probability, item = make("li");
+      const values = Object.entries(scenario.values).map(([k, v]) =>
+        v.toFixed(1) + (k === "temperature_2m" ? "°C" : k === "precipitation" ? " mm" : " km/h")).join(", ");
+      const name = make("span", "", scenario.scenario === "typical_weather" ? "Average weather" : scenario.label);
+      if (values) name.append(" ", make("small", "", values));
+      const track = make("span", "shift-track"), fill = make("span", shift < 0 ? "down" : "");
+      const span = Math.min(50, Math.abs(shift) * 100 * 2.5);
+      fill.setAttribute("style", (shift < 0 ? "right:50%;" : "left:50%;") + "width:" + span.toFixed(1) + "%");
+      track.append(fill);
+      item.append(name, track, make("strong", "", (shift >= 0 ? "+" : "−") + Math.abs(100 * shift).toFixed(1) + " pts"));
+      list.append(item);
+    }
+  }
+
+  // What moves the probability? Mean shift per input change, across a whole city and minute. ---------
+  function whatifCard() {
+    api("/api/whatif", {city: honestCity, checkpoint: String(honestMinute), threshold: String(lab.threshold())}).then((r) => {
+      const [ctx, width, height] = canvas("wi-chart");
+      if (!r.available || !r.states) {
+        say("wi-takeaway", "These re-runs appear after the database is built with --inference.");
+        return;
+      }
+      const rows = r.scenarios.slice().sort((a, b) => b.mean_abs_shift - a.mean_abs_shift);
+      const left = Math.min(260, width * 0.38), right = width - 150, top = 8, rowH = Math.min(30, (height - top - 20) / rows.length);
+      const most = Math.max(...rows.map((x) => x.mean_abs_shift), 0.01), x = (v) => left + v / most * (right - left);
+      ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+      for (const tick of [0, most / 2, most]) { ctx.beginPath(); ctx.moveTo(x(tick), top); ctx.lineTo(x(tick), top + rowH * rows.length); ctx.stroke(); }
+      ctx.fillStyle = MUTED; ctx.textAlign = "center";
+      for (const tick of [0, most / 2, most]) ctx.fillText((100 * tick).toFixed(1) + " pts", x(tick), top + rowH * rows.length + 12);
+      rows.forEach((row, i) => {
+        const y = top + rowH * (i + 0.5), weather = row.kind === "weather" || row.scenario === "typical_weather";
+        ctx.fillStyle = INK; ctx.textAlign = "right"; ctx.font = (i === 0 ? "700 " : "") + "12px system-ui, sans-serif";
+        ctx.fillText(row.kind === "typical" ? row.label.replace(" at training average", " → average") : row.label, left - 10, y);
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillStyle = weather ? WEATHER : PREFIX;
+        ctx.fillRect(left, y - rowH * 0.3, Math.max(1, x(row.mean_abs_shift) - left), rowH * 0.6);
+        ctx.fillStyle = MUTED; ctx.textAlign = "left";
+        ctx.fillText((100 * row.mean_abs_shift).toFixed(1) + " pts · " + num(row.flipped) + (row.flipped === 1 ? " decision flips" : " decisions flip"), x(row.mean_abs_shift) + 8, y);
+      });
+      const weather = rows.filter((row) => row.kind === "weather" || row.scenario === "typical_weather");
+      const strongest = rows[0], wx = weather.length ? weather.reduce((a, b) => (a.mean_abs_shift >= b.mean_abs_shift ? a : b)) : null;
+      say("wi-takeaway", strongest.label.replace(" at training average", "") + " moves a " + NAMES[honestCity] + " forecast " +
+          (100 * strongest.mean_abs_shift).toFixed(1) + " pts on average" +
+          (wx && wx !== strongest ? "; the biggest weather change moves it " + (100 * wx.mean_abs_shift).toFixed(1) + "." : "."));
+    }).catch((error) => say("wi-takeaway", error.message));
+  }
+
+  lab.onDraw = () => { pipeline(); futures(); tripWeather(); };
 
   // Is the probability honest? Poisson-binomial count, reliability and the weather shift. -------------
   let honestCity = "Xi'an", honestMinute = 3, revealCount = false;
@@ -552,7 +764,7 @@
   function honest() {
     pressed("honest-cities", (b) => b.dataset.city === honestCity);
     pressed("honest-minutes", (b) => Number(b.dataset.minute) === honestMinute);
-    arrivalsChart(); reliabilityChart(); weatherShift();
+    arrivalsChart(); reliabilityChart(); weatherShift(); whatifCard();
   }
   for (const button of $("honest-cities").querySelectorAll("button")) {
     button.addEventListener("click", () => { honestCity = button.dataset.city; revealCount = false; honest(); });
@@ -561,11 +773,14 @@
     button.addEventListener("click", () => { honestMinute = Number(button.dataset.minute); revealCount = false; honest(); });
   }
   $("arr-reveal").addEventListener("click", () => { revealCount = !revealCount; arrivalsChart(); });
-  $("threshold").addEventListener("input", () => { window.clearTimeout(honest.timer); honest.timer = window.setTimeout(() => { arrivalsChart(); weatherShift(); }, 200); });
+  $("threshold").addEventListener("input", () => { window.clearTimeout(honest.timer); honest.timer = window.setTimeout(() => { arrivalsChart(); weatherShift(); whatifCard(); }, 200); });
   api("/api/results", {source: "experiments/results/eta-reliability-v2/weather_metrics.csv"})
     .then((rows) => { weatherMetrics = rows; weatherShift(); }).catch(() => {});
 
-  window.addEventListener("resize", () => { drawHistogram(); runs(); futures(); tripWeather(); honest(); });
+  window.addEventListener("resize", () => {
+    drawHistogram(); runs(); futures(); tripWeather(); honest();
+    if (pipeAnim) drawPipeline(pipeAnim.t, lab.state());
+  });
   loadHistogram();
   grid();
   runs();

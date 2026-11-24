@@ -21,16 +21,17 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
-from .baseline import (ATOMS_PATH, ISSUED_PATH, MODEL_VERSION, SOURCE_CALIBRATOR_PATH,
+from .baseline import (ATOMS_PATH, ISSUED_PATH, MODEL_VERSION, SOURCE_CALIBRATOR_PATH, STEM,
                        load_event_calibrators, load_forecasts, source_calibration_version)
 from .city_data import CITIES
 from .contracts import (CHECKPOINTS, DEADLINE_AFTER_START_MIN, DEFAULT_MINIMUM_PROBABILITY, EVENT_ID,
                         THRESHOLD_TOLERANCE)
 from .features import prefix_tokens
+from .lab_inference import GROUPS, HEADS, SCHEMA as INFERENCE_SCHEMA
 from .store import ArrivalStore
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 # Exploratory weather-on/off retrains (two seeds each). Not part of the pinned release, so their hashes are
 # recorded rather than verified, and every view built on them is labelled exploratory.
 WEATHER_RUN_DIR = Path("outputs/transformer-weather-v2-final")
@@ -107,7 +108,7 @@ CREATE TABLE outcomes(
 CREATE TABLE later_fixes(
     jid INTEGER NOT NULL, seq INTEGER NOT NULL, elapsed_s REAL NOT NULL, lon REAL NOT NULL, lat REAL NOT NULL,
     PRIMARY KEY(jid, seq)) WITHOUT ROWID;
-"""
+""" + INFERENCE_SCHEMA
 INDEXES = """
 CREATE INDEX journeys_city ON journeys(city, split, paired);
 CREATE INDEX forecasts_query ON forecasts(model, checkpoint_min, calibrated_probability);
@@ -142,8 +143,12 @@ def iso(value):
     return pd.Timestamp(value).isoformat()
 
 
-def build(root, output=DEFAULT_OUTPUT, *, all_fixes=False, log=print):
-    """Write the lab database atomically and return the build report."""
+def build(root, output=DEFAULT_OUTPUT, *, all_fixes=False, inference=None, strict_inference=True, log=print):
+    """Write the lab database atomically and return the build report.
+
+    ``inference`` is an optional frozen predictor. When given, every state is reissued on CPU and the
+    exploratory attention and what-if tables are filled (see ``lab_inference``).
+    """
     root = Path(root)
     output = Path(output) if Path(output).is_absolute() else root / output
     manifest, entries = manifest_entries(root)
@@ -205,6 +210,15 @@ def build(root, output=DEFAULT_OUTPUT, *, all_fixes=False, log=print):
         connection.executemany("INSERT INTO sources VALUES(?,?,?,?)", sources.values())
         parity = _selection_parity(root, connection)
         report["selection"] = parity
+        if inference is not None:
+            from .lab_inference import fill_inference
+
+            for relative in ("outputs/attention/models/normalization.joblib",
+                             "outputs/attention/models/source_calibrators.joblib",
+                             f"outputs/attention/models/{STEM}.pt"):
+                _optional(root, check, relative)
+            log("Reissuing every state through the frozen model (attention and what-ifs)")
+            report["inference"] = fill_inference(root, connection, inference, strict=strict_inference, log=log)
         meta = {
             "schema_version": SCHEMA_VERSION, "evidence_release": manifest["release_tag"],
             "model_version": MODEL_VERSION, "event_id": EVENT_ID,
@@ -213,6 +227,8 @@ def build(root, output=DEFAULT_OUTPUT, *, all_fixes=False, log=print):
             "threshold_tolerance": THRESHOLD_TOLERANCE, "checkpoints": list(CHECKPOINTS),
             "built_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "fixes_scope": "all journeys" if all_fixes else "journeys with issued forecasts",
+            "inference_scope": ("exploratory CPU reissue of the frozen model, no training" if inference is not None
+                                else None),
         }
         connection.executemany("INSERT INTO meta VALUES(?,?)",
                                [(key, json.dumps(value)) for key, value in {**meta, "report": report}.items()])
@@ -635,6 +651,85 @@ class LabDB:
                 "selected_on": float(per_seed.on.mean()), "selected_off": float(per_seed.off.mean()),
                 "flipped": float(flips.reindex(per_seed.index, fill_value=0).mean())}
 
+    def inference_available(self):
+        return self.connection.execute("SELECT EXISTS(SELECT 1 FROM attention)").fetchone()[0] == 1
+
+    def attention_trip(self, trip_id):
+        """Per-head attention from the newest minute row at each checkpoint of one journey."""
+        jid = self._jid(trip_id)[0]
+        heads = ", ".join(f"h{head}" for head in range(HEADS))
+        output = []
+        for minute in CHECKPOINTS:
+            rows = self.connection.execute(
+                f"SELECT {heads} FROM attention WHERE jid=? AND checkpoint_min=? ORDER BY row",
+                (jid, minute)).fetchall()
+            output.append({"checkpoint_min": minute, "heads": [list(row) for row in rows],
+                           "mean": [sum(row) / HEADS for row in rows]})
+        return {"trip_id": trip_id, "checkpoints": output}
+
+    def attention_city(self, city, checkpoint_min):
+        """Average attention from the newest row to each minute row, over every state of a city and checkpoint."""
+        _check_checkpoint(checkpoint_min)
+        averages = ", ".join(f"AVG(a.h{head})" for head in range(HEADS))
+        rows = self.connection.execute(f"""
+            SELECT a.row, {averages}, COUNT(*) FROM attention a JOIN journeys j USING(jid)
+            WHERE j.city=? AND a.checkpoint_min=? GROUP BY a.row ORDER BY a.row""", (city, checkpoint_min)).fetchall()
+        newest = self.connection.execute(f"""
+            SELECT AVG(({' + '.join(f'a.h{head}' for head in range(HEADS))}) / {HEADS}.0)
+            FROM attention a JOIN journeys j USING(jid)
+            WHERE j.city=? AND a.checkpoint_min=? AND a.row=?""", (city, checkpoint_min, checkpoint_min)).fetchone()[0]
+        return {"city": city, "checkpoint_min": checkpoint_min, "states": rows[0][-1] if rows else 0,
+                "rows": [{"row": r[0], "heads": list(r[1:-1]), "mean": sum(r[1:-1]) / HEADS} for r in rows],
+                "newest_share": newest}
+
+    def whatif_trip(self, trip_id):
+        """Each scenario's forecast for one journey beside the fresh observed-input run."""
+        jid, city = self._jid(trip_id)[:2]
+        labels = self._scenarios(city)
+        output = []
+        for minute in CHECKPOINTS:
+            rows = self.connection.execute(
+                "SELECT scenario, median_min, raw_probability, calibrated_probability FROM whatif "
+                "WHERE jid=? AND checkpoint_min=?", (jid, minute)).fetchall()
+            by_name = {name: {"median_min": m, "raw": r, "probability": p} for name, m, r, p in rows}
+            output.append({"checkpoint_min": minute, "observed": by_name.pop("observed", None),
+                           "scenarios": [{**labels[name], **values} for name, values in by_name.items()
+                                         if name in labels]})
+        return {"trip_id": trip_id, "city": city, "checkpoints": output}
+
+    def _scenarios(self, city):
+        return {name: {"scenario": name, "kind": kind, "label": label,
+                       "values": {field: value for field, value in zip(WEATHER_FIELDS, values) if value is not None}}
+                for name, kind, label, *values in self.connection.execute(
+                    f"SELECT scenario, kind, label, {', '.join(WEATHER_FIELDS)} FROM whatif_scenarios "
+                    "WHERE city=? ORDER BY rowid", (city,))}
+
+    def whatif_summary(self, city, checkpoint_min, bins=21, threshold=DEFAULT_MINIMUM_PROBABILITY):
+        """For each scenario, how far the calibrated probability moves from the observed-input run."""
+        _check_checkpoint(checkpoint_min)
+        frame = pd.DataFrame(self.connection.execute("""
+            SELECT w.jid, w.scenario, w.calibrated_probability FROM whatif w JOIN journeys j USING(jid)
+            WHERE j.city=? AND w.checkpoint_min=?""", (city, checkpoint_min)).fetchall(),
+            columns=["jid", "scenario", "p"])
+        if frame.empty:
+            return {"states": 0, "scenarios": []}
+        table = frame.pivot(index="jid", columns="scenario", values="p")
+        base = table.pop("observed")
+        cutoff = threshold - THRESHOLD_TOLERANCE
+        edges = np.linspace(-0.5, 0.5, bins + 1)
+        output = []
+        for name, meta in self._scenarios(city).items():
+            if name not in table:
+                continue
+            shift = (table[name] - base).to_numpy()
+            counts, _ = np.histogram(np.clip(shift, -0.5, 0.5), bins=edges)
+            output.append({**meta, "mean_shift": float(shift.mean()), "mean_abs_shift": float(np.abs(shift).mean()),
+                           "share_over_5pts": float((np.abs(shift) > 0.05).mean()),
+                           "flipped": int(((table[name] >= cutoff) != (base >= cutoff)).sum()),
+                           "selected": int((table[name] >= cutoff).sum()), "counts": counts.tolist()})
+        return {"city": city, "checkpoint_min": checkpoint_min, "states": int(len(base)),
+                "selected_observed": int((base >= cutoff).sum()), "edges": edges.tolist(), "scenarios": output}
+
     def _jid(self, trip_id):
         row = self.connection.execute(
             "SELECT jid, city, split, start_utc, goal_lon, goal_lat FROM journeys WHERE trip_id=? AND tracked=1",
@@ -782,6 +877,8 @@ def main():
     make.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     make.add_argument("--all-fixes", action="store_true",
                       help="Also store GPS and outcomes for journeys without issued forecasts (larger file)")
+    make.add_argument("--inference", action="store_true",
+                      help="Reissue every state on CPU to store attention weights and what-if scenarios (exploratory)")
     show = commands.add_parser("info", help="Print the build report of an existing database")
     show.add_argument("path", type=Path, nargs="?", default=DEFAULT_OUTPUT)
     args = parser.parse_args()
@@ -793,7 +890,12 @@ def main():
             lab.close()
         return
     try:
-        report = build(args.root, args.output, all_fixes=args.all_fixes)
+        predictor = None
+        if args.inference:
+            from .lab_inference import load_predictor
+
+            predictor = load_predictor(args.root)
+        report = build(args.root, args.output, all_fixes=args.all_fixes, inference=predictor)
     except FileNotFoundError as exc:
         parser.exit(1, f"Missing evidence file: {exc.filename}\n"
                        "Restore the v0.1.0 evidence first: python scripts/fetch_data.py --bundle evidence\n")

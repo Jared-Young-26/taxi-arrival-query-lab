@@ -107,3 +107,22 @@ body[data-backend=lab] .lede { display: none; }
 .brier-item.w-off .brier-track span { background: #b45309; }
 .brier-label { color: var(--muted); }
 @media (max-width: 900px) { .lab-trip { grid-template-columns: 1fr; } }
+
+/* Inside the model and what-ifs */
+.model-inside { margin: 16px 0 0; }
+.pipe-chart { display: block; width: 100%; height: 270px; }
+.legend .p-trip { --swatch: #14746d; } .legend .p-city { --swatch: #c9bfa9; }
+.legend .i-weather { --swatch: #3b6fa0; } .legend .i-other { --swatch: #14746d; }
+.whatif { grid-column: 1 / -1; }
+.wi-chart { display: block; width: 100%; height: 280px; }
+.whatif-trip { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.whatif-trip h3 { font-size: .86rem; margin: 0 0 6px; }
+.whatif-trip ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.whatif-trip li { display: grid; grid-template-columns: 1.3fr 1fr 64px; gap: 8px; align-items: center; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.whatif-trip li small { color: var(--muted); }
+.shift-track { position: relative; height: 10px; background: #f3eee2; border-radius: 5px; }
+.shift-track::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--ink); }
+.shift-track span { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: #3b6fa0; }
+.shift-track span.down { background: #b45309; }
+.whatif-trip strong { text-align: right; }
+

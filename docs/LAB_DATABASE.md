@@ -17,6 +17,20 @@ python -m taxi_arrival.lab_db info               # print the stored build report
 `--all-fixes` also stores GPS and outcomes for journeys without issued forecasts. The default keeps GPS
 only for the paired journeys that have forecasts at minutes 3, 5 and 8.
 
+`--inference` (exploratory) also reissues every state through the frozen model on CPU. Nothing is trained
+or refitted: it loads the pinned weights, normaliser and source calibrator (hash-checked by
+`FrozenPrefixPredictor`), and stops if any fresh atom differs from the release by more than 2e-4 minutes.
+It then stores:
+
+- **Attention.** Per head, the encoder's attention from the newest minute row (the one the forecast head
+  reads) to every observed row. Attention shows where the encoder pooled the GPS rows; it is not a causal
+  attribution, and the head also reads 17 context numbers that attention does not cover.
+- **What-ifs.** Each state re-scored with one input changed: dry and calm, heavy rain (95th percentile of
+  that city's wet issue hours, when there are at least 20), strong wind (95th percentile), a cold or warm
+  hour (5th and 95th percentiles), or one context group (route, motion, clock, all weather) set to its
+  source-training average. Values never leave the range the city's own issue hours saw. Each row is
+  compared with the fresh observed-input run, not with the stored release.
+
 ## What the build checks
 
 - SHA-256 of every evidence file it reads against `data/manifest.json`.
@@ -41,6 +55,8 @@ The build writes to `lab.db.partial` and renames it only after every check passe
 | `calibrators` | Isotonic knots per checkpoint |
 | `weather_obs` | Temperature, precipitation and wind at each forecast's issue hour (a model input) |
 | `weather_runs` | Exploratory matched retrains with and without weather inputs, two seeds, from `outputs/transformer-weather-v2-final` when present. Their hashes are recorded, not verified, since they are not in the pinned release |
+| `attention` | Exploratory, `--inference` only: per-head attention from the newest minute row to each observed row |
+| `whatif_scenarios`, `whatif` | Exploratory, `--inference` only: the scenario values per city, and each state's median, raw and calibrated chance under each scenario plus the fresh observed run |
 | `results` | Every metric CSV in the release and in `experiments/results`, row for row as JSON |
 | `outcomes`, `later_fixes` | Arrival time, deadline met, and GPS after minute 8. Only `/api/outcome` and exports with `outcomes=1` read these |
 
@@ -57,6 +73,8 @@ The build writes to `lab.db.partial` and renames it only after every check passe
 | `/api/arrivals?city=&checkpoint=&threshold=&actual=0\|1` | Poisson-binomial distribution of how many selected taxis arrive, assuming independence; the actual count only with `actual=1` |
 | `/api/reliability?city=&checkpoint=` | Stated probability against the observed on-time rate in 10 bins, plus the Brier score |
 | `/api/weather?trip=` or `?city=&checkpoint=` | One trip's issue-hour weather and with/without-weather forecasts, or the per-city shift histogram (exploratory) |
+| `/api/attention?trip=` or `?city=&checkpoint=` | One trip's per-head attention at each checkpoint, or the city average per minute row (exploratory) |
+| `/api/whatif?trip=` or `?city=&checkpoint=&threshold=` | One trip's what-if forecasts, or per scenario the mean shift, share over 5 points and decisions that flip at the bar (exploratory) |
 | `/api/histogram?city=&checkpoint=` | Counts of calibrated probabilities in 20 bins |
 | `/api/meta`, `/api/cities`, `/api/models`, `/api/calibration`, `/api/results[?source=]` | Build report and stored evidence |
 

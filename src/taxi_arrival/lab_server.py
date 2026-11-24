@@ -118,7 +118,8 @@ class Api:
         meta = self.lab.meta()
         return {key: meta[key] for key in ("schema_version", "evidence_release", "model_version", "event_id",
                                             "deadline_after_start_min", "default_minimum_probability",
-                                            "checkpoints", "built_at_utc", "fixes_scope", "report")}
+                                            "checkpoints", "built_at_utc", "fixes_scope", "report")} | {
+            "inference_scope": meta.get("inference_scope")}
 
     def route_cities(self, params):
         return self.lab.cities()
@@ -153,6 +154,23 @@ class Api:
         if "trip" in params:
             return {"available": True, **self.lab.weather_trip(self.one(params, "trip"))}
         return {"available": True, **self.lab.weather_shift(self.city(params), self.checkpoint(params, 8),
+                                                             threshold=self.one(params, "threshold", float, 0.8))}
+
+    def route_attention(self, params):
+        """Exploratory: where the frozen encoder looked, for one journey or averaged over a city and checkpoint."""
+        if not self.lab.inference_available():
+            return {"available": False}
+        if "trip" in params:
+            return {"available": True, **self.lab.attention_trip(self.one(params, "trip"))}
+        return {"available": True, **self.lab.attention_city(self.city(params), self.checkpoint(params, 8))}
+
+    def route_whatif(self, params):
+        """Exploratory: the frozen model re-scored with one input group changed."""
+        if not self.lab.inference_available():
+            return {"available": False}
+        if "trip" in params:
+            return {"available": True, **self.lab.whatif_trip(self.one(params, "trip"))}
+        return {"available": True, **self.lab.whatif_summary(self.city(params), self.checkpoint(params, 8),
                                                              threshold=self.one(params, "threshold", float, 0.8))}
 
     def route_replay(self, params):
