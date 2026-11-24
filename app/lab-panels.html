@@ -1,30 +1,43 @@
-      <section class="card lab-grid" id="lab-grid" aria-labelledby="grid-title">
-        <div class="pane-head"><h2 id="grid-title">Run the query on every city</h2>
-          <div class="toggle" role="group" aria-label="Probability"><button type="button" id="grid-calibrated" aria-pressed="true">Calibrated</button><button type="button" id="grid-raw" aria-pressed="false">Raw model</button></div>
-        </div>
-        <div class="lab-filters">
-          <label for="grid-threshold">Minimum probability <output id="grid-threshold-label" for="grid-threshold"></output></label><input id="grid-threshold" type="range" min="0" max="100" value="80">
-          <label>Deadline: pickup + <input id="grid-deadline" type="number" min="9" max="60" step="1" value="13" disabled> min</label>
-          <label><input id="grid-outcomes" type="checkbox"> Include outcomes in downloads</label>
-        </div>
-        <code class="sql" id="grid-sql"></code>
-        <div class="horizontal"><table class="grid-table">
-          <thead><tr><th scope="col">City</th><th scope="col">Minute 3</th><th scope="col">Minute 5</th><th scope="col">Minute 8</th><th scope="col">Download</th></tr></thead>
-          <tbody id="grid-rows"></tbody>
-        </table></div>
-        <p class="subtle" id="grid-note"></p>
-      </section>
-
-      <div class="lab-pair">
-        <section class="card" aria-labelledby="models-title">
-          <div class="pane-head"><h2 id="models-title">Models in the database</h2></div>
-          <div class="horizontal"><table class="models-table"><thead><tr><th scope="col">Model</th><th scope="col">Runs</th><th scope="col">Per journey</th></tr></thead><tbody id="model-rows"></tbody></table></div>
-          <p class="subtle" id="models-note"></p>
+      <h2 class="lab-section-title">Across all four cities</h2>
+      <div class="lab-cards">
+        <section class="card lab-card lab-grid" aria-labelledby="grid-title">
+          <div class="pane-head"><h2 id="grid-title">Who passes the bar</h2>
+            <div class="toggle" role="group" aria-label="Probability"><button type="button" id="grid-calibrated" aria-pressed="true">Calibrated</button><button type="button" id="grid-raw" aria-pressed="false">Raw</button></div>
+          </div>
+          <p class="takeaway" id="grid-takeaway"></p>
+          <div class="heat" id="grid-heat" role="table" aria-label="Share of taxis passing the bar by city and minute"></div>
+          <div class="lab-controls">
+            <label class="slider" for="grid-threshold">Bar <output id="grid-threshold-label" for="grid-threshold"></output><input id="grid-threshold" type="range" min="0" max="100" value="80"></label>
+            <label class="slider" for="grid-deadline" id="grid-deadline-wrap" hidden>Deadline <output id="grid-deadline-label" for="grid-deadline"></output><input id="grid-deadline" type="range" min="9" max="30" step="1" value="13"></label>
+          </div>
+          <code class="sql" id="grid-sql"></code>
+          <details class="downloads"><summary>Download rows</summary>
+            <label><input id="grid-outcomes" type="checkbox"> with outcomes</label>
+            <div id="grid-downloads" class="download-grid"></div>
+          </details>
         </section>
-        <section class="card" aria-labelledby="data-title">
-          <div class="pane-head"><h2 id="data-title">Where the data comes from</h2></div>
-          <dl class="facts" id="data-facts"></dl>
-          <p class="subtle">The database is rebuilt from the hash-checked evidence release. Partners get the same file with <code>python scripts/fetch_data.py --bundle evidence</code> then <code>python -m taxi_arrival.lab_db build</code>. The source datasets carry no redistribution rights, so share exports privately.</p>
+
+        <section class="card lab-card lab-runs" aria-labelledby="runs-title">
+          <div class="pane-head"><h2 id="runs-title">Test city changes everything</h2>
+            <div class="toggle" role="group" aria-label="Minute" id="runs-minutes"><button type="button" data-minute="3" aria-pressed="true">Min 3</button><button type="button" data-minute="5" aria-pressed="false">5</button><button type="button" data-minute="8" aria-pressed="false">8</button></div>
+          </div>
+          <div class="toggle metric-toggle" role="group" aria-label="Measure" id="runs-metrics"><button type="button" data-metric="gap" aria-pressed="true">Over-promise</button><button type="button" data-metric="mae" aria-pressed="false">Arrival error</button><button type="button" data-metric="coverage" aria-pressed="false">Range hit rate</button></div>
+          <p class="takeaway" id="runs-takeaway"></p>
+          <canvas id="runs-chart" class="runs-chart" role="img" aria-label="Each held-out city: transformer versus simple trees"></canvas>
+          <div class="legend"><span class="dot-prefix">Transformer</span><span class="dot-trees">Simple trees</span><span class="dot-few">Too few trips to judge</span></div>
+          <p class="scope-note">Exploratory: each run retrains on the other three cities.</p>
+        </section>
+
+        <section class="card lab-card lab-data" aria-labelledby="data-title">
+          <div class="pane-head"><h2 id="data-title">What the lab replays</h2><span class="check" id="data-check"></span></div>
+          <div class="headlines" id="data-headlines"></div>
+          <div class="role-bars" id="data-bars"></div>
+          <div class="legend"><span class="role-train">Train</span><span class="role-calibration">Calibration</span><span class="role-test">Test</span><span class="role-replay">Replayable</span></div>
+          <details class="downloads"><summary>Share with partners</summary>
+            <code class="cmd">python scripts/fetch_data.py --bundle evidence</code>
+            <code class="cmd">python -m taxi_arrival.lab_db build</code>
+            <p class="scope-note">Private release or OneDrive only. The source data has no redistribution rights.</p>
+          </details>
         </section>
       </div>
 

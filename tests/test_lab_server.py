@@ -71,6 +71,10 @@ class LabServerTests(unittest.TestCase):
         self.assertIn("arrived_by_deadline", outcome)
         listing = self.json("/api/journeys?city=Porto&checkpoint=8&p_min=0&p_max=1")
         self.assertEqual(listing["total"], 3)
+        histogram = self.json("/api/histogram?city=Porto&checkpoint=8")
+        self.assertEqual((len(histogram["counts"]), histogram["total"]), (20, 3))
+        porto = self.issued[(self.issued.city == "Porto") & (self.issued.elapsed_min == 8)].prob
+        self.assertEqual(histogram["counts"], np.bincount(np.minimum((porto * 20).astype(int), 19), minlength=20).tolist())
         grid = self.json("/api/grid?threshold=0.5&mode=raw&deadline=20")
         self.assertEqual(len(grid["rows"]), 12)
         self.assertEqual(self.json("/api/meta")["report"]["states"], 36)

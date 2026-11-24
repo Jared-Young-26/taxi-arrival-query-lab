@@ -132,6 +132,9 @@ class Api:
                                  p_min=self.one(params, "p_min", float, 0.0), p_max=self.one(params, "p_max", float, 1.0),
                                  limit=self.one(params, "limit", int, 25), offset=self.one(params, "offset", int, 0))
 
+    def route_histogram(self, params):
+        return self.lab.histogram(self.city(params), self.checkpoint(params, 8))
+
     def route_replay(self, params):
         return self.lab.replay(self.one(params, "trip"))
 

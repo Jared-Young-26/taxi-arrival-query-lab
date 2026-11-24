@@ -457,6 +457,20 @@ class LabDB:
              "median_min": median, "selected": p >= cutoff}
             for trip, split, start, raw, p, median in rows]}
 
+    def histogram(self, city, checkpoint_min, bins=20, model=MODEL_VERSION):
+        """Counts of calibrated probabilities in equal-width bins over [0, 1] (the last bin includes 1)."""
+        _check_checkpoint(checkpoint_min)
+        if not 2 <= bins <= 100:
+            raise ValueError("Choose between 2 and 100 bins")
+        counts = [0] * bins
+        for index, n in self.connection.execute("""
+                SELECT MIN(CAST(f.calibrated_probability * ? AS INTEGER), ? - 1), COUNT(*)
+                FROM forecasts f JOIN journeys j USING(jid)
+                WHERE j.city=? AND f.model=? AND f.checkpoint_min=? GROUP BY 1""",
+                (bins, bins, city, model, checkpoint_min)):
+            counts[index] = n
+        return {"bins": bins, "counts": counts, "total": sum(counts)}
+
     def _jid(self, trip_id):
         row = self.connection.execute(
             "SELECT jid, city, split, start_utc, goal_lon, goal_lat FROM journeys WHERE trip_id=? AND tracked=1",
