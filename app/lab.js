@@ -312,8 +312,263 @@
     }
   }).catch(() => {});
 
-  window.addEventListener("resize", () => { drawHistogram(); runs(); });
+  // 13 possible futures: the stored atoms as arrival times, against the deadline. -----------------------
+  const NO = "#b45309";
+  let shown = null, animation = null;
+  function futureTargets(state) {
+    const s = state.index >= 0 ? state.trip.checkpoints[state.index] : null;
+    if (!s) return null;
+    return {s, arrivals: s.remaining_time_atoms_min.map((t) => s.checkpoint_min + t)};
+  }
+  function drawFutures(positions, state, target) {
+    const [ctx, width, height] = canvas("futures");
+    const deadline = state.deadlineMin, end = Math.max(deadline + 8, 24);
+    const left = 14, right = width - 14, axis = height - 26, x = (m) => left + Math.min(m, end) / end * (right - left);
+    ctx.fillStyle = "#e6f2ef"; ctx.fillRect(x(0), 10, x(deadline) - x(0), axis - 10);
+    ctx.strokeStyle = GRID; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(left, axis); ctx.lineTo(right, axis); ctx.stroke();
+    ctx.fillStyle = MUTED; ctx.textAlign = "center";
+    for (let m = 0; m <= end; m += 4) ctx.fillText(m ? String(m) : "pickup", x(m) + (m ? 0 : 14), axis + 13);
+    ctx.textAlign = "right"; ctx.fillText("min", right, axis + 13);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(x(deadline), 6); ctx.lineTo(x(deadline), axis); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.font = "700 12px system-ui, sans-serif";
+    ctx.fillText("deadline", x(deadline) + 5, 14); ctx.font = "12px system-ui, sans-serif";
+    const now = state.outcome ? null : state.seconds / 60;
+    if (now !== null) {
+      ctx.strokeStyle = "#88417d"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x(now), 20); ctx.lineTo(x(now), axis); ctx.stroke();
+    }
+    if (positions) {
+      const rows = new Map();
+      positions.forEach((m, i) => {
+        const bucket = Math.round(x(m) / 16), level = rows.get(bucket) || 0;
+        rows.set(bucket, level + 1);
+        const y = axis - 14 - level * 15, late = target.arrivals[i] > deadline + 1e-9;
+        ctx.fillStyle = late ? NO : YES;
+        ctx.globalAlpha = state.outcome ? 0.45 : 0.9;
+        ctx.beginPath(); ctx.roundRect(x(m) - 9, y - 5, 18, 10, 3); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+    if (state.outcome) {
+      const m = state.outcome.elapsed_seconds / 60;
+      ctx.fillStyle = TAXI; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x(m) - 12, 14, 24, 13, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ctx.textAlign = x(m) > width - 90 ? "right" : "left";
+      ctx.fillText("actual " + m.toFixed(1) + " min", x(m) + (x(m) > width - 90 ? -16 : 16), 21);
+    }
+  }
+  function futures() {
+    const state = lab.state(), target = futureTargets(state);
+    $("futures-actual-legend").hidden = !state.outcome;
+    if (!target) {
+      say("futures-takeaway", "No forecast yet. The first one arrives at minute " + state.trip.checkpoints[0].checkpoint_min + ".");
+      say("futures-badge", "");
+      shown = null;
+      drawFutures(null, state, null);
+      return;
+    }
+    const inTime = target.arrivals.filter((m) => m <= state.deadlineMin + 1e-9).length;
+    say("futures-badge", inTime + " of 13 in time");
+    say("futures-takeaway", state.outcome ?
+      "The model drew 13 futures; the real one arrived " + (state.outcome.arrived_by_deadline ? "in time." : "late.") :
+      inTime + " of 13 futures beat the deadline: raw " + pct0(target.s.raw_deadline_probability) +
+      ", calibrated " + pct0(target.s.calibrated_deadline_probability) + ".");
+    const from = shown && shown.length === 13 ? shown : target.arrivals.map(() => target.s.checkpoint_min);
+    const key = state.trip.trip_id + ":" + state.index;
+    if (animation && animation.key === key) { drawFutures(animation.current, state, target); return; }
+    if (animation) window.cancelAnimationFrame(animation.frame);
+    const started = performance.now();
+    animation = {key, current: from};
+    const step = (time) => {
+      const k = Math.min(1, (time - started) / 600), ease = 1 - Math.pow(1 - k, 3);
+      animation.current = from.map((m, i) => m + (target.arrivals[i] - m) * ease);
+      drawFutures(animation.current, lab.state(), target);
+      if (k < 1) animation.frame = window.requestAnimationFrame(step);
+      else shown = target.arrivals;
+    };
+    animation.frame = window.requestAnimationFrame(step);
+  }
+
+  // Weather for this trip: issue-hour weather and the with/without-weather retrains. -------------------
+  let weatherTrip = null, weatherData = null;
+  function tripWeather() {
+    const state = lab.state();
+    if (weatherTrip !== state.trip.trip_id) {
+      weatherTrip = state.trip.trip_id;
+      weatherData = null;
+      api("/api/weather", {trip: weatherTrip}).then((result) => {
+        if (result.trip_id === weatherTrip || result.available === false) { weatherData = result; tripWeather(); }
+      }).catch(() => {});
+    }
+    const memo = [weatherTrip, state.index, Boolean(weatherData), lab.threshold(), $("tw-chart").getBoundingClientRect().width].join("|");
+    if (tripWeather.memo === memo) return;
+    tripWeather.memo = memo;
+    const s = state.index >= 0 ? state.trip.checkpoints[state.index] : state.trip.checkpoints[0];
+    const w = s.weather || {}, tiles = $("tw-tiles");
+    tiles.replaceChildren();
+    for (const [value, unit, label] of [[w.temperature_2m, "°C", "temperature"], [w.precipitation, " mm", "rain this hour"],
+                                        [w.wind_speed_10m, " km/h", "wind"]]) {
+      const tile = make("div", "tile");
+      tile.append(make("strong", "", value === null || value === undefined ? "—" : value.toFixed(1) + unit), make("span", "", label));
+      tiles.append(tile);
+    }
+    const [ctx, width, height] = canvas("tw-chart");
+    if (!weatherData || weatherData.available === false) {
+      say("tw-takeaway", weatherData ? "The with/without-weather runs are not in this database." : "");
+      return;
+    }
+    const left = 52, right = width - 16, rowH = (height - 24) / 3, x = (p) => left + p * (right - left);
+    ctx.strokeStyle = GRID;
+    for (const p of [0, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(x(p), 4); ctx.lineTo(x(p), height - 20); ctx.stroke(); }
+    ctx.fillStyle = MUTED; ctx.textAlign = "center";
+    for (const p of [0, 0.5, 1]) ctx.fillText(pct0(p), x(p), height - 8);
+    const bar = lab.threshold();
+    ctx.strokeStyle = TAXI; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x(bar), 4); ctx.lineTo(x(bar), height - 20); ctx.stroke(); ctx.setLineDash([]);
+    const shifts = [];
+    weatherData.checkpoints.forEach((c, i) => {
+      const y = 4 + rowH * (i + 0.5), active = state.index === i;
+      ctx.fillStyle = active ? INK : MUTED; ctx.textAlign = "right"; ctx.font = (active ? "700 " : "") + "12px system-ui, sans-serif";
+      ctx.fillText("Min " + c.checkpoint_min, left - 10, y); ctx.font = "12px system-ui, sans-serif";
+      const on = c.runs.filter((r) => r.method === "weather_on"), off = c.runs.filter((r) => r.method === "weather_off");
+      on.forEach((r) => { const o = off.find((v) => v.seed === r.seed); if (o) shifts.push(r.probability - o.probability); });
+      for (const [rows, color, dy] of [[off, NO, 5], [on, PREFIX, -5]]) {
+        rows.forEach((r) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x(r.probability), y + dy, 5, 0, 2 * Math.PI); ctx.fill(); });
+      }
+      if (c.frozen !== null) {
+        ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x(c.frozen), y - 10); ctx.lineTo(x(c.frozen), y + 10); ctx.stroke();
+      }
+    });
+    const mean = shifts.length ? shifts.reduce((a, b) => a + b, 0) / shifts.length : 0;
+    say("tw-takeaway", "Adding weather moved this trip by " + (mean >= 0 ? "+" : "") + (100 * mean).toFixed(1) +
+        " pts on average" + (Math.abs(mean) < 0.03 ? ", about the same as the gap between two training runs." : "."));
+  }
+
+  lab.onDraw = () => { futures(); tripWeather(); };
+
+  // Is the probability honest? Poisson-binomial count, reliability and the weather shift. -------------
+  let honestCity = "Xi'an", honestMinute = 3, revealCount = false;
+  function arrivalsChart() {
+    const params = {city: honestCity, checkpoint: String(honestMinute), threshold: String(lab.threshold()),
+                    actual: revealCount ? "1" : "0"};
+    api("/api/arrivals", params).then((r) => {
+      const [ctx, width, height] = canvas("arr-chart");
+      if (!r.selected) { say("arr-takeaway", "No taxi passes the bar here."); return; }
+      const lo = Math.min(r.start, r.actual ?? r.start), hi = Math.max(r.start + r.pmf.length - 1, r.actual ?? 0);
+      const pad = Math.max(2, Math.round((hi - lo) * 0.08)), from = Math.max(0, lo - pad), to = Math.min(r.selected, hi + pad);
+      const left = 10, right = width - 10, bottom = height - 22, top = 26;
+      const x = (k) => left + (k - from + 0.5) / (to - from + 1) * (right - left), most = Math.max(...r.pmf);
+      const w = Math.max(1, (right - left) / (to - from + 1) - 1);
+      r.pmf.forEach((p, i) => {
+        const k = r.start + i, h = (bottom - top) * p / most;
+        ctx.fillStyle = k >= r.interval_90[0] && k <= r.interval_90[1] ? PREFIX : "#9cc7c2";
+        ctx.fillRect(x(k) - w / 2, bottom - h, w, h);
+      });
+      ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.fillText(num(from), left, bottom + 13);
+      ctx.textAlign = "right"; ctx.fillText(num(to) + " on time", right, bottom + 13);
+      ctx.textAlign = "center"; ctx.fillStyle = INK; ctx.fillText("expected " + num(r.expected), x(r.expected), top - 14);
+      if (r.actual !== undefined) {
+        ctx.strokeStyle = NO; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x(r.actual), top - 6); ctx.lineTo(x(r.actual), bottom); ctx.stroke();
+        ctx.fillStyle = NO; ctx.textAlign = x(r.actual) < width / 2 ? "left" : "right";
+        ctx.fillText("actual " + num(r.actual), x(r.actual) + (x(r.actual) < width / 2 ? 6 : -6), top + 4);
+      }
+      const inside = r.actual === undefined ? null : r.actual >= r.interval_90[0] && r.actual <= r.interval_90[1];
+      say("arr-takeaway", r.actual === undefined ?
+        num(r.selected) + " taxis selected. Expect " + num(r.expected) + " on time, 90% between " +
+        num(r.interval_90[0]) + " and " + num(r.interval_90[1]) + "." :
+        "Actual: " + num(r.actual) + " of " + num(r.selected) + (inside ? ", inside the predicted range." :
+        ", far outside the predicted " + num(r.interval_90[0]) + "–" + num(r.interval_90[1]) + ". The probabilities were too confident."));
+      say("arr-reveal", revealCount ? "Hide" : "Show what happened");
+    }).catch((error) => say("arr-takeaway", error.message));
+  }
+
+  function reliabilityChart() {
+    api("/api/reliability", {city: honestCity, checkpoint: String(honestMinute)}).then((r) => {
+      const [ctx, width, height] = canvas("rel-chart");
+      const size = Math.min(width - 50, height - 30), left = 36, top = 8, x = (p) => left + p * size, y = (p) => top + (1 - p) * size;
+      ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.strokeRect(left, top, size, size);
+      ctx.strokeStyle = "#c9bfa9"; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x(0), y(0)); ctx.lineTo(x(1), y(1)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = MUTED; ctx.textAlign = "center"; ctx.fillText("stated chance", left + size / 2, top + size + 16);
+      ctx.save(); ctx.translate(12, top + size / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("arrived on time", 0, 0); ctx.restore();
+      ctx.textAlign = "right"; ctx.fillText("100%", left - 4, y(1) + 4); ctx.fillText("0", left - 4, y(0) - 4);
+      const most = Math.max(...r.rows.map((row) => row.count));
+      ctx.strokeStyle = PREFIX; ctx.lineWidth = 2; ctx.beginPath();
+      r.rows.forEach((row, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x(row.stated), y(row.observed)));
+      ctx.stroke();
+      for (const row of r.rows) {
+        ctx.fillStyle = row.stated - row.observed > 0.1 ? NO : PREFIX;
+        ctx.beginPath(); ctx.arc(x(row.stated), y(row.observed), 3 + 9 * Math.sqrt(row.count / most), 0, 2 * Math.PI); ctx.fill();
+      }
+      say("rel-brier", "Brier " + r.brier.toFixed(3));
+      const top_ = r.rows.filter((row) => row.count >= 30).at(-1);
+      say("rel-takeaway", top_ ? "Said " + pct0(top_.stated) + ", happened " + pct0(top_.observed) + " (" + num(top_.count) +
+          " trips)." : "Too few trips to judge.");
+    }).catch((error) => say("rel-takeaway", error.message));
+  }
+
+  let weatherMetrics = null;
+  function weatherShift() {
+    api("/api/weather", {city: honestCity, checkpoint: String(honestMinute), threshold: String(lab.threshold())}).then((r) => {
+      const [ctx, width, height] = canvas("ws-chart");
+      if (!r.available || !r.journeys) { say("ws-takeaway", "The with/without-weather runs are not in this database."); return; }
+      const left = 10, right = width - 10, bottom = height - 22, top = 10, n = r.counts.length;
+      const step = (right - left) / n, most = Math.max(...r.counts, 1);
+      r.counts.forEach((c, i) => {
+        const mid = (r.edges[i] + r.edges[i + 1]) / 2, h = (bottom - top) * c / most;
+        ctx.fillStyle = Math.abs(mid) <= 0.05 ? "#c9bfa9" : mid > 0 ? PREFIX : NO;
+        ctx.fillRect(left + i * step + 1, bottom - h, step - 2, h);
+      });
+      const zero = left + (n / 2) * step;
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(zero, top); ctx.lineTo(zero, bottom); ctx.stroke();
+      ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.fillText("weather lowers it", left, bottom + 13);
+      ctx.textAlign = "right"; ctx.fillText("raises it", right, bottom + 13);
+      ctx.textAlign = "center"; ctx.fillText("no change", zero, bottom + 13);
+      say("ws-takeaway", "Weather moved a typical " + NAMES[honestCity] + " trip by " + (100 * r.mean_abs_shift).toFixed(1) +
+          " pts; " + pct0(r.share_over_5pts) + " moved more than 5. At the bar it changes the decision for " +
+          num(r.flipped) + " of " + num(r.journeys) + ".");
+      const pair = $("ws-brier");
+      pair.replaceChildren();
+      const rows = (weatherMetrics || []).filter((m) => m.city === honestCity && Number(m.checkpoint_min) === honestMinute && m.cohort === "all");
+      const mean = (method) => { const v = rows.filter((m) => m.method === method).map((m) => Number(m.brier)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const on = mean("weather_on"), off = mean("weather_off");
+      if (on !== null && off !== null) {
+        for (const [label, value, cls] of [["With weather", on, "w-on"], ["Without", off, "w-off"]]) {
+          const item = make("div", "brier-item " + cls), track = make("span", "brier-track"), fill = make("span");
+          fill.setAttribute("style", "width:" + (100 * value / Math.max(on, off) * 0.95).toFixed(1) + "%");
+          track.append(fill);
+          item.append(make("span", "brier-label", label), track, make("strong", "", value.toFixed(3)));
+          pair.append(item);
+        }
+        pair.append(make("p", "scope-note", "Brier score, lower is better. " + (on > off ? "Weather made it worse here." : "Weather helped a little here.")));
+      }
+    }).catch((error) => say("ws-takeaway", error.message));
+  }
+
+  function honest() {
+    pressed("honest-cities", (b) => b.dataset.city === honestCity);
+    pressed("honest-minutes", (b) => Number(b.dataset.minute) === honestMinute);
+    arrivalsChart(); reliabilityChart(); weatherShift();
+  }
+  for (const button of $("honest-cities").querySelectorAll("button")) {
+    button.addEventListener("click", () => { honestCity = button.dataset.city; revealCount = false; honest(); });
+  }
+  for (const button of $("honest-minutes").querySelectorAll("button")) {
+    button.addEventListener("click", () => { honestMinute = Number(button.dataset.minute); revealCount = false; honest(); });
+  }
+  $("arr-reveal").addEventListener("click", () => { revealCount = !revealCount; arrivalsChart(); });
+  $("threshold").addEventListener("input", () => { window.clearTimeout(honest.timer); honest.timer = window.setTimeout(() => { arrivalsChart(); weatherShift(); }, 200); });
+  api("/api/results", {source: "experiments/results/eta-reliability-v2/weather_metrics.csv"})
+    .then((rows) => { weatherMetrics = rows; weatherShift(); }).catch(() => {});
+
+  window.addEventListener("resize", () => { drawHistogram(); runs(); futures(); tripWeather(); honest(); });
   loadHistogram();
   grid();
   runs();
+  honest();
+  lab.onDraw();
 })();

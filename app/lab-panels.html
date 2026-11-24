@@ -1,3 +1,32 @@
+      <div class="lab-section-head">
+        <h2 class="lab-section-title">Is the probability honest?</h2>
+        <div class="lab-controls">
+          <div class="toggle" role="group" aria-label="City" id="honest-cities"><button type="button" data-city="Porto" aria-pressed="false">Porto</button><button type="button" data-city="San Francisco" aria-pressed="false">San Francisco</button><button type="button" data-city="Chengdu" aria-pressed="false">Chengdu</button><button type="button" data-city="Xi'an" aria-pressed="true">Xi’an</button></div>
+          <div class="toggle" role="group" aria-label="Minute" id="honest-minutes"><button type="button" data-minute="3" aria-pressed="true">Min 3</button><button type="button" data-minute="5" aria-pressed="false">5</button><button type="button" data-minute="8" aria-pressed="false">8</button></div>
+        </div>
+      </div>
+      <div class="lab-cards">
+        <section class="card lab-card arrivals" aria-labelledby="arr-title">
+          <div class="pane-head"><h2 id="arr-title">How many will really arrive?</h2><button type="button" id="arr-reveal" class="primary small">Show what happened</button></div>
+          <p class="takeaway" id="arr-takeaway"></p>
+          <canvas id="arr-chart" class="arr-chart" role="img" aria-label="Distribution of how many selected taxis arrive on time"></canvas>
+          <p class="scope-note">Each taxi the query selects is a coin flip with its own stated chance. Their sum follows a Poisson-binomial distribution, assuming independent trips.</p>
+        </section>
+        <section class="card lab-card honest" aria-labelledby="rel-title">
+          <div class="pane-head"><h2 id="rel-title">Said vs happened</h2><span class="badge" id="rel-brier"></span></div>
+          <p class="takeaway" id="rel-takeaway"></p>
+          <canvas id="rel-chart" class="rel-chart" role="img" aria-label="Stated probability against the observed on-time rate"></canvas>
+          <p class="scope-note">Dots on the diagonal mean honest probabilities. Dot size shows how many trips fall in each bucket.</p>
+        </section>
+        <section class="card lab-card weather-shift" aria-labelledby="ws-title">
+          <div class="pane-head"><h2 id="ws-title">Does weather move it?</h2><span class="scope-tag">exploratory</span></div>
+          <p class="takeaway" id="ws-takeaway"></p>
+          <canvas id="ws-chart" class="ws-chart" role="img" aria-label="How far weather inputs moved each trip's probability"></canvas>
+          <div class="brier-pair" id="ws-brier"></div>
+          <p class="scope-note">Matched retrains with and without weather inputs, two seeds each. Historical weather at the issue hour.</p>
+        </section>
+      </div>
+
       <h2 class="lab-section-title">Across all four cities</h2>
       <div class="lab-cards">
         <section class="card lab-card lab-grid" aria-labelledby="grid-title">

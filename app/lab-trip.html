@@ -1,0 +1,16 @@
+      <div class="lab-trip">
+        <section class="card lab-card futures" aria-labelledby="futures-title">
+          <div class="pane-head"><h2 id="futures-title">13 possible futures</h2><span class="badge" id="futures-badge"></span></div>
+          <p class="takeaway" id="futures-takeaway"></p>
+          <canvas id="futures" class="futures-chart" role="img" aria-label="The model's 13 equally likely arrival times for this taxi, against the deadline"></canvas>
+          <div class="legend"><span class="f-yes">In time</span><span class="f-no">Late</span><span class="f-actual" id="futures-actual-legend" hidden>What happened</span></div>
+        </section>
+        <section class="card lab-card trip-weather" aria-labelledby="tw-title">
+          <div class="pane-head"><h2 id="tw-title">Weather for this trip</h2><span class="scope-tag">exploratory</span></div>
+          <div class="weather-tiles" id="tw-tiles"></div>
+          <p class="takeaway" id="tw-takeaway"></p>
+          <canvas id="tw-chart" class="tw-chart" role="img" aria-label="This trip's chance with and without weather inputs at each minute"></canvas>
+          <div class="legend"><span class="w-on">With weather</span><span class="w-off">Without weather</span><span class="w-frozen">Classroom model</span></div>
+        </section>
+      </div>
+

@@ -39,6 +39,8 @@ The build writes to `lab.db.partial` and renames it only after every check passe
 | `forecasts`, `atoms` | Issued median, 80% interval, raw and calibrated probability, and the 13 remaining-time atoms |
 | `tokens` | The transformer's input rows, one per minute |
 | `calibrators` | Isotonic knots per checkpoint |
+| `weather_obs` | Temperature, precipitation and wind at each forecast's issue hour (a model input) |
+| `weather_runs` | Exploratory matched retrains with and without weather inputs, two seeds, from `outputs/transformer-weather-v2-final` when present. Their hashes are recorded, not verified, since they are not in the pinned release |
 | `results` | Every metric CSV in the release and in `experiments/results`, row for row as JSON |
 | `outcomes`, `later_fixes` | Arrival time, deadline met, and GPS after minute 8. Only `/api/outcome` and exports with `outcomes=1` read these |
 
@@ -52,6 +54,10 @@ The build writes to `lab.db.partial` and renames it only after every check passe
 | `/api/query?city=&checkpoint=&threshold=&mode=&deadline=&page=` | Cohort selection; calibrated needs the 13-minute deadline, raw sums atoms for any deadline |
 | `/api/grid?threshold=&mode=&deadline=` | Selected and eligible counts for every city and checkpoint |
 | `/api/export.csv?city=&checkpoint=&outcomes=0\|1` | Forecast rows as CSV, optionally joined to outcomes |
+| `/api/arrivals?city=&checkpoint=&threshold=&actual=0\|1` | Poisson-binomial distribution of how many selected taxis arrive, assuming independence; the actual count only with `actual=1` |
+| `/api/reliability?city=&checkpoint=` | Stated probability against the observed on-time rate in 10 bins, plus the Brier score |
+| `/api/weather?trip=` or `?city=&checkpoint=` | One trip's issue-hour weather and with/without-weather forecasts, or the per-city shift histogram (exploratory) |
+| `/api/histogram?city=&checkpoint=` | Counts of calibrated probabilities in 20 bins |
 | `/api/meta`, `/api/cities`, `/api/models`, `/api/calibration`, `/api/results[?source=]` | Build report and stored evidence |
 
 ## Sharing

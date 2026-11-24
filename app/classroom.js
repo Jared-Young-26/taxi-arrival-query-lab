@@ -372,6 +372,8 @@ function start() {
         chooseTrip(tripIndex);
       },
       current: () => trip,
+      state: () => ({trip, index, seconds, outcome: observedOutcome, deadlineMin}),
+      onDraw: null,
       threshold: level,
     };
   }
@@ -773,6 +775,7 @@ function start() {
       text("outcome", "");
     }
     drawCharts();
+    if (fromLab && window.queryLab && window.queryLab.onDraw) window.queryLab.onDraw();
   }
 }
 

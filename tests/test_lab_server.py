@@ -75,6 +75,11 @@ class LabServerTests(unittest.TestCase):
         self.assertEqual((len(histogram["counts"]), histogram["total"]), (20, 3))
         porto = self.issued[(self.issued.city == "Porto") & (self.issued.elapsed_min == 8)].prob
         self.assertEqual(histogram["counts"], np.bincount(np.minimum((porto * 20).astype(int), 19), minlength=20).tolist())
+        self.assertNotIn("actual", self.json("/api/arrivals?city=Porto&checkpoint=3&threshold=0"))
+        self.assertIn("actual", self.json("/api/arrivals?city=Porto&checkpoint=3&threshold=0&actual=1"))
+        self.assertIn("brier", self.json("/api/reliability?city=Porto&checkpoint=3"))
+        self.assertTrue(self.json("/api/weather?city=Porto&checkpoint=3")["available"])
+        self.assertEqual(len(self.json("/api/weather?trip=" + trip.replace(" ", "%20"))["checkpoints"]), 3)
         grid = self.json("/api/grid?threshold=0.5&mode=raw&deadline=20")
         self.assertEqual(len(grid["rows"]), 12)
         self.assertEqual(self.json("/api/meta")["report"]["states"], 36)

@@ -30,7 +30,11 @@ from .features import prefix_tokens
 from .store import ArrivalStore
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+# Exploratory weather-on/off retrains (two seeds each). Not part of the pinned release, so their hashes are
+# recorded rather than verified, and every view built on them is labelled exploratory.
+WEATHER_RUN_DIR = Path("outputs/transformer-weather-v2-final")
+WEATHER_FIELDS = ("temperature_2m", "precipitation", "wind_speed_10m")
 DEFAULT_OUTPUT = Path("outputs/lab.db")
 TOKEN_COLUMNS = ("along_km", "across_km", "to_goal_km", "speed_kmh", "fix_age_s", "time_min")
 LAST_CHECKPOINT_S = CHECKPOINTS[-1] * 60
@@ -85,6 +89,16 @@ CREATE TABLE tokens(
 CREATE TABLE calibrators(
     calibration_version TEXT NOT NULL, checkpoint_min INTEGER NOT NULL, k INTEGER NOT NULL,
     raw REAL NOT NULL, calibrated REAL NOT NULL, PRIMARY KEY(calibration_version, k)) WITHOUT ROWID;
+-- Historical weather at each forecast's issue hour: an input the model reads, not an outcome.
+CREATE TABLE weather_obs(
+    jid INTEGER NOT NULL, checkpoint_min INTEGER NOT NULL, hour_utc TEXT NOT NULL,
+    temperature_2m REAL, precipitation REAL, wind_speed_10m REAL,
+    PRIMARY KEY(jid, checkpoint_min)) WITHOUT ROWID;
+-- Exploratory matched retrains with and without the weather inputs.
+CREATE TABLE weather_runs(
+    jid INTEGER NOT NULL, checkpoint_min INTEGER NOT NULL, method TEXT NOT NULL, seed INTEGER NOT NULL,
+    median_min REAL NOT NULL, raw_probability REAL NOT NULL, calibrated_probability REAL NOT NULL,
+    PRIMARY KEY(jid, checkpoint_min, method, seed)) WITHOUT ROWID;
 CREATE TABLE results(source TEXT NOT NULL, row INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(source, row));
 -- Retrospective records. Only /api/outcome and scoring read these.
 CREATE TABLE outcomes(
@@ -289,10 +303,58 @@ def _fill(root, connection, issued, atom_times, atom_masses, calibrators, check,
             (version, minute, k, float(x), float(y))
             for k, (x, y) in enumerate(zip(fitted.X_thresholds_, fitted.y_thresholds_, strict=True))])
 
+    report["weather_obs"] = _weather_obs(root, connection, check, jid_of, issued)
+    report["weather_runs"] = _weather_runs(root, connection, jid_of, log)
     report["results"] = _results(root, connection, check)
     report["journeys_with_forecasts"] = len(forecast_ids)
     report["states"] = len(issued)
     return report
+
+
+def _weather_obs(root, connection, check, jid_of, issued):
+    from .city_data import load_weather
+
+    rows = []
+    for city, spec in CITIES.items():
+        check(Path("data/raw") / f"{spec.stem}_weather.json")
+        weather = load_weather(root, city)
+        block = issued[issued.city == city]
+        hours = block.prediction_utc.dt.floor("h")
+        values = weather.reindex(hours)
+        for trip, minute, hour, record in zip(block.trip_id, block.elapsed_min, hours, values.itertuples(index=False),
+                                              strict=True):
+            rows.append((jid_of[trip], int(minute), iso(hour), *(None if pd.isna(v) else float(v) for v in record)))
+    connection.executemany("INSERT INTO weather_obs VALUES(?,?,?,?,?,?)", rows)
+    return sum(row[3] is not None for row in rows)
+
+
+def _weather_runs(root, connection, jid_of, log):
+    """Load the exploratory weather-on/off forecasts when the run folder is present; return the row count."""
+    folder = root / WEATHER_RUN_DIR
+    if not folder.is_dir():
+        log("No exploratory weather run folder; skipping the weather comparison")
+        return 0
+    total = 0
+    for city, spec in CITIES.items():
+        path = folder / f"{spec.stem}-issued.parquet"
+        if not path.exists():
+            continue
+        frame = pd.read_parquet(path, columns=["trip_id", "checkpoint_min", "method", "seed", "time_atoms_min",
+                                               "atom_masses", "median_min", "calibrated_probability"])
+        rows = []
+        for row in frame.itertuples(index=False):
+            if row.trip_id not in jid_of or row.method not in ("weather_on", "weather_off"):
+                raise ValueError(f"Unexpected weather run row for {row.trip_id}")
+            times, masses = np.asarray(row.time_atoms_min, float), np.asarray(row.atom_masses, float)
+            raw = float(masses[times <= DEADLINE_AFTER_START_MIN - row.checkpoint_min].sum())
+            rows.append((jid_of[row.trip_id], int(row.checkpoint_min), row.method, int(row.seed),
+                         float(row.median_min), raw, float(row.calibrated_probability)))
+        connection.executemany("INSERT INTO weather_runs VALUES(?,?,?,?,?,?,?)", rows)
+        connection.execute("INSERT INTO sources VALUES(?,?,?,?)",
+                           ((WEATHER_RUN_DIR / path.name).as_posix() + " (exploratory, unpinned)",
+                            sha256(path), path.stat().st_size, len(rows)))
+        total += len(rows)
+    return total
 
 
 def _flush(connection, forecast_rows, atom_rows, token_rows):
@@ -471,6 +533,108 @@ class LabDB:
             counts[index] = n
         return {"bins": bins, "counts": counts, "total": sum(counts)}
 
+    def _probabilities(self, city, checkpoint_min, threshold, model):
+        return self.connection.execute("""
+            SELECT f.jid, f.calibrated_probability FROM forecasts f JOIN journeys j USING(jid)
+            WHERE j.city=? AND f.model=? AND f.checkpoint_min=? AND f.calibrated_probability>=?""",
+            (city, model, checkpoint_min, threshold - THRESHOLD_TOLERANCE)).fetchall()
+
+    def reliability(self, city, checkpoint_min, bins=10, model=MODEL_VERSION):
+        """Scoring: stated probability against the observed on-time rate, in equal-width bins."""
+        _check_checkpoint(checkpoint_min)
+        rows = self.connection.execute("""
+            SELECT MIN(CAST(f.calibrated_probability * ? AS INTEGER), ? - 1) AS b, COUNT(*),
+                   AVG(f.calibrated_probability), AVG(o.arrived_by_deadline)
+            FROM forecasts f JOIN journeys j USING(jid) JOIN outcomes o USING(jid)
+            WHERE j.city=? AND f.model=? AND f.checkpoint_min=? GROUP BY b ORDER BY b""",
+            (bins, bins, city, model, checkpoint_min)).fetchall()
+        brier, = self.connection.execute("""
+            SELECT AVG((f.calibrated_probability - o.arrived_by_deadline) * (f.calibrated_probability - o.arrived_by_deadline))
+            FROM forecasts f JOIN journeys j USING(jid) JOIN outcomes o USING(jid)
+            WHERE j.city=? AND f.model=? AND f.checkpoint_min=?""", (city, model, checkpoint_min)).fetchone()
+        return {"bins": bins, "brier": brier, "rows": [
+            {"bin": b, "count": n, "stated": stated, "observed": observed} for b, n, stated, observed in rows]}
+
+    def arrivals(self, city, checkpoint_min, threshold=DEFAULT_MINIMUM_PROBABILITY, *, actual=False,
+                 model=MODEL_VERSION):
+        """How many selected taxis arrive on time, if each arrives independently with its stated probability.
+
+        The count of successes among independent trials with different probabilities follows the
+        Poisson-binomial distribution, computed exactly here by convolution.
+        """
+        _check_checkpoint(checkpoint_min)
+        rows = self._probabilities(city, checkpoint_min, threshold, model)
+        probabilities = np.array([p for _, p in rows], dtype=float)
+        pmf = np.ones(1)
+        for p in probabilities:
+            pmf = np.concatenate([pmf * (1 - p), [0.0]]) + np.concatenate([[0.0], pmf * p])
+        cumulative = np.cumsum(pmf)
+        low, high = int(np.searchsorted(cumulative, 0.05)), int(np.searchsorted(cumulative, 0.95))
+        start, stop = int(np.searchsorted(cumulative, 1e-6)), int(np.searchsorted(cumulative, 1 - 1e-6)) + 1
+        result = {"selected": len(rows), "expected": float(probabilities.sum()), "interval_90": [low, high],
+                  "start": start, "pmf": pmf[start:stop].tolist()}
+        if actual:
+            jids = [jid for jid, _ in rows]
+            arrived = 0
+            for offset in range(0, len(jids), 900):
+                chunk = jids[offset:offset + 900]
+                arrived += self.connection.execute(
+                    f"SELECT COALESCE(SUM(arrived_by_deadline), 0) FROM outcomes WHERE jid IN ({','.join('?' * len(chunk))})",
+                    chunk).fetchone()[0]
+            result["actual"] = arrived
+        return result
+
+    def weather_available(self):
+        return self.connection.execute("SELECT EXISTS(SELECT 1 FROM weather_runs)").fetchone()[0] == 1
+
+    def weather_trip(self, trip_id):
+        """Weather at each issue hour plus the exploratory with/without-weather forecasts for one journey."""
+        jid = self._jid(trip_id)[0]
+        output = []
+        for minute in CHECKPOINTS:
+            obs = self.connection.execute(
+                f"SELECT hour_utc, {', '.join(WEATHER_FIELDS)} FROM weather_obs WHERE jid=? AND checkpoint_min=?",
+                (jid, minute)).fetchone()
+            frozen = self.connection.execute(
+                "SELECT calibrated_probability FROM forecasts WHERE jid=? AND checkpoint_min=? AND model=?",
+                (jid, minute, MODEL_VERSION)).fetchone()
+            runs = self.connection.execute(
+                "SELECT method, seed, calibrated_probability, raw_probability, median_min FROM weather_runs "
+                "WHERE jid=? AND checkpoint_min=? ORDER BY method, seed", (jid, minute)).fetchall()
+            output.append({
+                "checkpoint_min": minute, "frozen": frozen[0] if frozen else None,
+                "weather": None if obs is None else {"hour_utc": obs[0], **dict(zip(WEATHER_FIELDS, obs[1:]))},
+                "runs": [{"method": m, "seed": seed, "probability": p, "raw": raw, "median_min": median}
+                         for m, seed, p, raw, median in runs],
+            })
+        return {"trip_id": trip_id, "checkpoints": output}
+
+    def weather_shift(self, city, checkpoint_min, bins=21, threshold=DEFAULT_MINIMUM_PROBABILITY):
+        """Per journey, the weather-on minus weather-off calibrated probability, averaged over seeds."""
+        _check_checkpoint(checkpoint_min)
+        rows = self.connection.execute("""
+            SELECT w.jid, w.seed,
+                   MAX(CASE WHEN w.method='weather_on' THEN w.calibrated_probability END),
+                   MAX(CASE WHEN w.method='weather_off' THEN w.calibrated_probability END)
+            FROM weather_runs w JOIN journeys j USING(jid)
+            WHERE j.city=? AND w.checkpoint_min=? GROUP BY w.jid, w.seed""", (city, checkpoint_min)).fetchall()
+        if not rows:
+            return {"journeys": 0}
+        frame = pd.DataFrame(rows, columns=["jid", "seed", "on", "off"]).dropna()
+        cutoff = threshold - THRESHOLD_TOLERANCE
+        per_seed = frame.groupby("seed").agg(on=("on", lambda v: int((v >= cutoff).sum())),
+                                             off=("off", lambda v: int((v >= cutoff).sum())))
+        shift = (frame.on - frame.off).groupby(frame.jid).mean().to_numpy()
+        edges = np.linspace(-0.5, 0.5, bins + 1)
+        counts, _ = np.histogram(np.clip(shift, -0.5, 0.5), bins=edges)
+        flips = frame.assign(a=frame.on >= cutoff, b=frame.off >= cutoff).query("a != b").groupby("seed").size()
+        return {"journeys": int(len(shift)), "seeds": sorted(int(s) for s in per_seed.index),
+                "edges": edges.tolist(), "counts": counts.tolist(),
+                "mean_shift": float(shift.mean()), "mean_abs_shift": float(np.abs(shift).mean()),
+                "share_over_5pts": float((np.abs(shift) > 0.05).mean()),
+                "selected_on": float(per_seed.on.mean()), "selected_off": float(per_seed.off.mean()),
+                "flipped": float(flips.reindex(per_seed.index, fill_value=0).mean())}
+
     def _jid(self, trip_id):
         row = self.connection.execute(
             "SELECT jid, city, split, start_utc, goal_lon, goal_lat FROM journeys WHERE trip_id=? AND tracked=1",
@@ -518,11 +682,15 @@ class LabDB:
                 f"SELECT {', '.join(TOKEN_COLUMNS)} FROM tokens WHERE jid=? AND checkpoint_min=? ORDER BY row",
                 (jid, minute)).fetchall()
             padded = [list(row) for row in tokens] + [[0.0] * len(TOKEN_COLUMNS)] * (9 - len(tokens))
+            weather = self.connection.execute(
+                f"SELECT {', '.join(WEATHER_FIELDS)} FROM weather_obs WHERE jid=? AND checkpoint_min=?",
+                (jid, minute)).fetchone()
             checkpoints.append({
                 "checkpoint_min": minute, "issued_at_utc": issued, "deadline_remaining_min": remaining,
                 "forecast_version": version, "calibration_version": calibration,
                 "observed_gps": [{"elapsed_seconds": _whole(t), "lon": lon, "lat": lat} for t, lon, lat in gps],
                 "token_values": padded, "token_valid": [r < len(tokens) for r in range(9)],
+                "weather": dict(zip(WEATHER_FIELDS, weather)) if weather else None,
                 "remaining_time_atoms_min": [t for t, _ in atoms], "probability_masses": [w for _, w in atoms],
                 "median_min": median, "interval_80_min": [low, high],
                 "raw_deadline_probability": raw, "calibrated_deadline_probability": p, "selected": p >= cutoff,

@@ -65,6 +65,8 @@ def lab_page(root, lab):
         "<body>": '<body data-backend="lab">',
         '      <nav class="story" aria-label="Story steps">':
             (source / "lab-explorer.html").read_text(encoding="utf-8") + '      <nav class="story" aria-label="Story steps">',
+        '      <section class="card query" aria-labelledby="query-title">':
+            (source / "lab-trip.html").read_text(encoding="utf-8") + '      <section class="card query" aria-labelledby="query-title">',
         "    </div>\n  </main>": (source / "lab-panels.html").read_text(encoding="utf-8") + "    </div>\n  </main>",
         "</body>": "<script>" + (source / "lab.js").read_text(encoding="utf-8") + "</script>\n</body>",
     }
@@ -134,6 +136,24 @@ class Api:
 
     def route_histogram(self, params):
         return self.lab.histogram(self.city(params), self.checkpoint(params, 8))
+
+    def route_reliability(self, params):
+        return self.lab.reliability(self.city(params), self.checkpoint(params, 8))
+
+    def route_arrivals(self, params):
+        actual = self.one(params, "actual", int, 0)
+        if actual not in (0, 1):
+            raise ValueError("actual must be 0 or 1")
+        return self.lab.arrivals(self.city(params), self.checkpoint(params, 8),
+                                 self.one(params, "threshold", float, 0.8), actual=bool(actual))
+
+    def route_weather(self, params):
+        if not self.lab.weather_available():
+            return {"available": False}
+        if "trip" in params:
+            return {"available": True, **self.lab.weather_trip(self.one(params, "trip"))}
+        return {"available": True, **self.lab.weather_shift(self.city(params), self.checkpoint(params, 8),
+                                                             threshold=self.one(params, "threshold", float, 0.8))}
 
     def route_replay(self, params):
         return self.lab.replay(self.one(params, "trip"))
