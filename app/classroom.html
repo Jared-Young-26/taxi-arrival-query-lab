@@ -11,7 +11,7 @@
   <header class="topbar">
     <div class="frame topbar-inner">
       <span class="wordmark">Taxi Arrival Query Lab</span>
-      <span class="badge historical">Recorded Xi’an trip <span id="journey"></span></span>
+      <span class="badge historical">Recorded trip <span id="journey"></span></span>
     </div>
   </header>
   <main class="frame">
@@ -24,6 +24,11 @@
         <h1 id="question">Will this taxi arrive within 13 minutes of pickup?</h1>
         <p class="lede">A model turns live GPS into a probability. A database query keeps only taxis that are <strong>at least <span id="threshold-echo">80%</span> likely</strong> to make it.</p>
       </section>
+
+      <nav class="fleet" aria-label="Pick a taxi">
+        <p class="fleet-label">Pick a taxi</p>
+        <div class="fleet-picker"><button type="button" id="trip-0" aria-pressed="true"><strong id="trip-0-name"></strong><span id="trip-0-sub"></span><em id="trip-0-badge" hidden></em></button><button type="button" id="trip-1" aria-pressed="false"><strong id="trip-1-name"></strong><span id="trip-1-sub"></span><em id="trip-1-badge" hidden></em></button><button type="button" id="trip-2" aria-pressed="false"><strong id="trip-2-name"></strong><span id="trip-2-sub"></span><em id="trip-2-badge" hidden></em></button><button type="button" id="trip-3" aria-pressed="false"><strong id="trip-3-name"></strong><span id="trip-3-sub"></span><em id="trip-3-badge" hidden></em></button><button type="button" id="trip-4" aria-pressed="false"><strong id="trip-4-name"></strong><span id="trip-4-sub"></span><em id="trip-4-badge" hidden></em></button><button type="button" id="trip-5" aria-pressed="false"><strong id="trip-5-name"></strong><span id="trip-5-sub"></span><em id="trip-5-badge" hidden></em></button></div>
+      </nav>
 
       <nav class="story" aria-label="Story steps">
         <ol class="chips">
@@ -143,8 +148,10 @@
         <code class="sql">SELECT trip WHERE P(arrive by pickup + 13 min) ≥ <span id="sql-threshold"></span></code>
         <div class="horizontal"><table>
           <thead><tr><th scope="col">Trip</th><th scope="col">Checkpoint</th><th scope="col">Probability</th><th scope="col">Result</th></tr></thead>
-          <tbody><tr><td id="query-trip"></td><td id="query-minute"></td><td id="query-probability"></td><td id="query-state"></td></tr></tbody>
+          <tbody><tr class="current"><td id="query-trip"></td><td id="query-minute"></td><td id="query-probability"></td><td id="query-state"></td></tr></tbody>
+          <tbody id="fleet-rows"></tbody>
         </table></div>
+        <p class="subtle" id="fleet-count"></p>
         <details>
           <summary>Show the math behind this number</summary>
           <div class="math">

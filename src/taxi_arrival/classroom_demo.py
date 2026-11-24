@@ -5,11 +5,23 @@ from datetime import timedelta
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .baseline import XIAN_JOURNEY_PATH, load_event_calibrators, source_calibration_version
 from .contracts import CHECKPOINTS, THRESHOLD_TOLERANCE
-from .replay_fixture import replay_fixture
+from .features import prefix_tokens
+from .replay_fixture import TRIP_ID, replay_fixture
+
+# Contrasting test-role journeys drawn from the four-city Query Lab's hash-sampled examples. Each one is
+# shown with its own stored forecasts; the population result is the selected-set reliability above.
+EXAMPLE_TRIPS = (
+    "San Francisco:new_udguic:1212738448",
+    "San Francisco:new_ifanfadd:1212854801",
+    "Xi'an:28281",
+    "Xi'an:20086",
+    "Porto:1390668121620000529",
+)
 
 
 def outcome_for(root, fixture):
@@ -111,6 +123,59 @@ def calibration_knots(root):
     return knots
 
 
+def example_trips(root):
+    """Stored forecasts, GPS prefixes and tokens for the extra journeys, plus their outcomes kept separately."""
+    from .baseline import load_forecasts
+    from .city_data import load_journeys
+
+    trips, outcomes = [], {}
+    for trip_id in EXAMPLE_TRIPS:
+        city = trip_id.split(":")[0]
+        forecasts = sorted(load_forecasts(root, city, trip_id=trip_id), key=lambda f: f.checkpoint_min)
+        rows = load_journeys(root, city, ids=[trip_id])
+        if tuple(f.checkpoint_min for f in forecasts) != CHECKPOINTS or len(rows) != 1 or rows.iloc[0].split != "test":
+            raise ValueError(f"Unexpected checkpoints or role for {trip_id}")
+        journey = rows.iloc[0]
+        xy = np.column_stack([journey.x, journey.y])
+        checkpoints = []
+        for forecast in forecasts:
+            minute = forecast.checkpoint_min
+            if forecast.issued_at_utc != journey.start_utc + timedelta(minutes=minute):
+                raise ValueError(f"Unaligned GPS and issue clocks for {trip_id}")
+            observed = journey.times <= minute * 60
+            tokens, valid = prefix_tokens(journey.times[observed], xy[observed], xy[-1], minute)
+            checkpoints.append({
+                "checkpoint_min": minute, "issued_at_utc": forecast.issued_at_utc.isoformat(),
+                "deadline_remaining_min": forecast.remaining_deadline_min,
+                "forecast_version": forecast.version, "calibration_version": forecast.calibration_version,
+                "observed_gps": [
+                    {"elapsed_seconds": int(t), "lon": float(lon), "lat": float(lat)}
+                    for t, lon, lat in zip(journey.times[observed], journey.lon[observed], journey.lat[observed], strict=True)
+                ],
+                "token_values": tokens.tolist(), "token_valid": valid.tolist(),
+                "remaining_time_atoms_min": list(forecast.distribution.times),
+                "probability_masses": list(forecast.distribution.masses),
+                "median_min": forecast.median_min,
+                "interval_80_min": [forecast.interval_low_min, forecast.interval_high_min],
+                "raw_deadline_probability": forecast.raw_probability,
+                "calibrated_deadline_probability": forecast.calibrated_probability,
+            })
+        trips.append({
+            "trip_id": trip_id, "city": city, "start_at_utc": journey.start_utc.isoformat(),
+            "deadline_at_utc": forecasts[0].deadline_at_utc.isoformat(),
+            "supplied_destination": {"lon": float(journey.lon[-1]), "lat": float(journey.lat[-1])},
+            "checkpoints": checkpoints,
+        })
+        arrival = journey.start_utc + timedelta(seconds=int(journey.times[-1]))
+        late = journey.times > CHECKPOINTS[-1] * 60
+        outcomes[trip_id] = {
+            "arrived_by_deadline": bool(arrival <= forecasts[0].deadline_at_utc),
+            "elapsed_seconds": int(journey.times[-1]), "arrival_at_utc": arrival.isoformat(),
+            "later_gps": [{"lon": float(lon), "lat": float(lat)} for lon, lat in zip(journey.lon[late], journey.lat[late], strict=True)],
+        }
+    return trips, outcomes
+
+
 def inline_json(value):
     """Keep '<' out of script data so embedded text cannot close its element."""
     return json.dumps(value, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
@@ -122,8 +187,12 @@ def build_demo(root, output, *, verify_inference=False):
     fixture["threshold_tolerance"] = THRESHOLD_TOLERANCE
     evidence = evidence_for(root)
     evidence["cities"] = cities_for(root)
-    data = {"fixture": fixture, "evidence": evidence, "calibration": calibration_knots(root)}
+    trips, others = example_trips(root)
+    if fixture["trip_id"] != TRIP_ID or TRIP_ID in EXAMPLE_TRIPS:
+        raise ValueError("The default replay journey must stay first and appear once")
+    data = {"fixture": fixture, "trips": trips, "evidence": evidence, "calibration": calibration_knots(root)}
     retrospective = outcome_for(root, fixture)
+    retrospective["others"] = others
     source = root / "app"
     html = (source / "classroom.html").read_text(encoding="utf-8")
     slots = {

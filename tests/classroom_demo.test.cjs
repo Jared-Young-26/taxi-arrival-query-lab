@@ -229,3 +229,31 @@ test("swapping the held-out city shows that fold's real rotation result", () => 
   assert.equal(get("transfer-view").hidden, true);
   expectCheckpoint(get, 3, "86.30%", "Included");
 });
+
+test("other taxis replay their own stored forecasts and reveal outcomes only on request", () => {
+  const app = cleanStart(), {get} = app;
+  const {trips} = JSON.parse(scripts.find(([, attrs]) => attrs.includes('id="forecast-data"'))[2]);
+  assert.equal(trips.length, 5);
+  assert(trips.every((t) => !("arrived_by_deadline" in t) && t.checkpoints.every((c) => !("later_gps" in c))));
+  assert.match(get("fleet-count").textContent, /^2 of 6 taxis in the query/);
+  get("trip-1").fire("click");
+  assert.equal(get("query-trip").textContent, "San Francisco:new_udguic:1212738448");
+  expectCheckpoint(get, 3, "92.78%", "Included");
+  get("next").fire("click");
+  get("next").fire("click");
+  expectCheckpoint(get, 8, "97.16%", "Included");
+  assert.equal(app.readCount(), 0);
+  get("next").fire("click");
+  assert.equal(app.readCount(), 1);
+  assert.match(get("narration").textContent, /2 s after the 13-min deadline\. The minute-8 promise broke\./);
+  assert.match(get("outcome").textContent, /Deadline missed\./);
+  assert.equal(get("trip-1-badge").textContent, "promise broke");
+  assert.equal(get("trip-0-badge").hidden, true);
+  get("trip-3").fire("click");
+  expectCheckpoint(get, 3, "72.87%", "Excluded");
+  get("trip-1").fire("click");
+  assert.equal(get("outcome").hidden, false);
+  get("reset").fire("click");
+  assert.equal(get("query-trip").textContent, "Xi'an:95741");
+  assert.equal(get("trip-1-badge").hidden, true);
+});

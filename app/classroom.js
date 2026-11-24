@@ -18,6 +18,8 @@ const MODELS = {prefix: "Prefix transformer", trees: "Summary trees"};
 const TOKEN_COLUMNS = [["along", "km", 2], ["across", "km", 2], ["to goal", "km", 2], ["speed", "km/h", 1], ["fix age", "s", 0],
   ["time", "min", 2]];
 // Playback: 50 ms ticks, 1.5 trip-seconds per tick (8 trip minutes in about 16 s), with a short hold when a forecast is issued.
+const TRIP_SLOTS = 6;
+const tripLabel = (item) => (CITY_NAMES[item.city] || item.city) + " #" + item.trip_id.split(":").at(-1).slice(-6);
 const TICK_MS = 50, TRIP_SECONDS_PER_TICK = 1.5, HOLD_TICKS = 22, FEW_SELECTED = 30;
 
 function kmBetween(a, b) {
@@ -306,38 +308,47 @@ function drawCdf(snapshot) {
 }
 
 function start() {
-  const {fixture, evidence, calibration} = JSON.parse(element("forecast-data").textContent);
-  const states = fixture.checkpoints;
-  if (states.map((s) => s.checkpoint_min).join(",") !== "3,5,8") {
-    throw new Error("Expected the three recorded replay checkpoints.");
-  }
+  const {fixture, trips: extraTrips, evidence, calibration} = JSON.parse(element("forecast-data").textContent);
+  const allTrips = [fixture, ...extraTrips];
+  if (allTrips.length > TRIP_SLOTS) throw new Error("More journeys than picker slots.");
   const cohort = [...evidence.selection].sort((a, b) => a.checkpoint_min - b.checkpoint_min);
   if (cohort.map((r) => r.checkpoint_min).join(",") !== "3,5,8") throw new Error("Expected cohort rows for 3, 5 and 8.");
   const tokensOf = (s) => s.token_values.filter((_, i) => s.token_valid[i]);
   // Tokens are past-only, so each checkpoint's rows are the first rows of the last checkpoint's table.
   // That lets the table fill in minute by minute while the taxi drives.
-  const finalTokens = tokensOf(states.at(-1));
-  for (const s of states) {
-    const rows = tokensOf(s);
-    if (rows.length !== s.checkpoint_min + 1 || !calibration[String(s.checkpoint_min)] ||
-        rows.some((row, r) => row.some((value, c) => Math.abs(value - finalTokens[r][c]) > 1e-6))) {
-      throw new Error("Missing or inconsistent model inputs.");
+  for (const trip of allTrips) {
+    if (trip.checkpoints.map((s) => s.checkpoint_min).join(",") !== "3,5,8") {
+      throw new Error("Expected the three recorded replay checkpoints.");
+    }
+    const final = tokensOf(trip.checkpoints.at(-1));
+    for (const s of trip.checkpoints) {
+      const rows = tokensOf(s);
+      if (rows.length !== s.checkpoint_min + 1 || !calibration[String(s.checkpoint_min)] ||
+          rows.some((row, r) => row.some((value, c) => Math.abs(value - final[r][c]) > 1e-6))) {
+        throw new Error("Missing or inconsistent model inputs.");
+      }
     }
   }
   const rotation = evidence.rotation, cities = evidence.cities;
-  const deadlineMin = Math.round((new Date(fixture.deadline_at_utc) - new Date(fixture.start_at_utc)) / 60000);
-  const goal = fixture.supplied_destination, fixes = states.at(-1).observed_gps;
-  const lastSecond = states.at(-1).checkpoint_min * 60;
+  let trip, states, finalTokens, deadlineMin, goal, fixes, lastSecond, tripIndex = 0;
   const track = element("scrub"), threshold = element("threshold"), reveal = element("reveal");
   const buttons = [...document.querySelectorAll("[data-step]")];
   const cityButtons = CITY_ORDER.map((_, i) => element("city-" + i));
   const views = {forecast: element("forecast-view"), cohort: element("cohort-view"), transfer: element("transfer-view"),
     takeaway: element("takeaway-view")};
-  let index = 0, seconds = states[0].checkpoint_min * 60, view = "forecast", timer = null, hold = 0, paused = false;
-  let observedOutcome = null, heldCity = "Xi'an", model = MODELS.prefix, pulse = 0;
+  let index = 0, seconds = fixture.checkpoints[0].checkpoint_min * 60, view = "forecast", timer = null, hold = 0, paused = false;
+  let observedOutcome = null, outcomeRecord = null, heldCity = "Xi'an", model = MODELS.prefix, pulse = 0;
   const level = () => Number(threshold.value) / 100;
   const passes = (s) => s.calibrated_deadline_probability >= level() - fixture.threshold_tolerance;
-  const latestIssued = (t) => states.reduce((found, s, i) => (s.checkpoint_min * 60 <= t ? i : found), -1);
+  const issuedAt = (checkpoints, t) => checkpoints.reduce((found, s, i) => (s.checkpoint_min * 60 <= t ? i : found), -1);
+  const latestIssued = (t) => issuedAt(states, t);
+  const revealed = new Map();
+  const fleetRows = allTrips.slice(1).map(() => {
+    const row = element("fleet-rows").insertRow();
+    return [row, ...[0, 1, 2, 3].map(() => row.insertCell())];
+  });
+  let fleetOrder = [];
+  useTrip(0);
   const fold = (city, name = model) => [3, 5, 8].map((m) => {
     const row = rotation.find((r) => r.held_city === city && r.model === name && r.checkpoint_min === m);
     if (!row) throw new Error("Missing rotation result for " + city);
@@ -346,9 +357,6 @@ function start() {
   for (const city of CITY_ORDER) { fold(city, MODELS.prefix); fold(city, MODELS.trees); }
   startControls();
   element("workspace").hidden = false;
-  text("journey", fixture.trip_id.replace("Xi'an:", "#"));
-  text("query-trip", fixture.trip_id);
-  text("deadline-clock", "Pickup + " + deadlineMin + " min · " + utc(fixture.deadline_at_utc));
   text("model-version", fixture.model_version);
   const total = cohort[0].journeys.toLocaleString("en-US");
   text("cohort-chip", total + " trips");
@@ -367,6 +375,30 @@ function start() {
        " points. Test on the city you will deploy in.");
   draw();
 
+  function useTrip(i) {
+    tripIndex = i;
+    trip = allTrips[i];
+    states = trip.checkpoints;
+    finalTokens = tokensOf(states.at(-1));
+    deadlineMin = Math.round((new Date(trip.deadline_at_utc) - new Date(trip.start_at_utc)) / 60000);
+    goal = trip.supplied_destination;
+    fixes = states.at(-1).observed_gps;
+    lastSecond = states.at(-1).checkpoint_min * 60;
+    observedOutcome = revealed.get(trip.trip_id) || null;
+    text("journey", tripLabel(trip));
+    text("query-trip", trip.trip_id);
+    text("deadline-clock", "Pickup + " + deadlineMin + " min · " + utc(trip.deadline_at_utc));
+  }
+
+  function chooseTrip(i) {
+    halt();
+    useTrip(i);
+    index = observedOutcome ? states.length - 1 : 0;
+    seconds = states[index].checkpoint_min * 60;
+    view = "forecast";
+    draw();
+  }
+
   function stop() {
     if (timer !== null) window.clearInterval(timer);
     timer = null;
@@ -374,7 +406,7 @@ function start() {
   }
 
   function select(step) {
-    if (index !== step) observedOutcome = null;
+    if (index !== step) { observedOutcome = null; revealed.delete(trip.trip_id); }
     index = step;
     seconds = states[step].checkpoint_min * 60;
     view = "forecast";
@@ -393,6 +425,7 @@ function start() {
     if (timer !== null) { paused = true; stop(); draw(); return; }
     if (!paused || view !== "forecast" || observedOutcome) {
       observedOutcome = null;
+      revealed.delete(trip.trip_id);
       seconds = 0;
       index = -1;
       view = "forecast";
@@ -415,11 +448,16 @@ function start() {
 
   function startControls() {
     threshold.value = String(fixture.minimum_probability * 100);
-    if (!states.every((s) => passes(s) === s.selected)) throw new Error("Saved query selection disagrees with the threshold.");
+    if (!fixture.checkpoints.every((s) => passes(s) === s.selected)) throw new Error("Saved query selection disagrees with the threshold.");
     track.addEventListener("input", () => { halt(); select(Number(track.value)); });
     for (const button of buttons) {
       button.addEventListener("click", () => { halt(); select(Number(button.dataset.step)); });
     }
+    for (let i = 0; i < TRIP_SLOTS; i++) {
+      element("trip-" + i).hidden = i >= allTrips.length;
+      if (i < allTrips.length) element("trip-" + i).addEventListener("click", () => chooseTrip(i));
+    }
+    fleetRows.forEach(([row], r) => row.addEventListener("click", () => chooseTrip(fleetOrder[r])));
     cityButtons.forEach((button, i) => button.addEventListener("click", () => { heldCity = CITY_ORDER[i]; show("transfer"); }));
     element("model-prefix").addEventListener("click", () => { model = MODELS.prefix; draw(); });
     element("model-trees").addEventListener("click", () => { model = MODELS.trees; draw(); });
@@ -427,7 +465,8 @@ function start() {
     element("reset").addEventListener("click", () => {
       halt();
       threshold.value = String(fixture.minimum_probability * 100);
-      observedOutcome = null;
+      revealed.clear();
+      useTrip(0);
       heldCity = "Xi'an";
       model = MODELS.prefix;
       select(0);
@@ -451,7 +490,9 @@ function start() {
 
   function revealOutcome() {
     // The outcome is parsed only after the user asks what happened.
-    if (!observedOutcome) observedOutcome = JSON.parse(element("outcome-data").textContent);
+    if (!outcomeRecord) outcomeRecord = JSON.parse(element("outcome-data").textContent);
+    observedOutcome = tripIndex === 0 ? outcomeRecord : outcomeRecord.others[trip.trip_id];
+    revealed.set(trip.trip_id, observedOutcome);
     index = states.length - 1;
     seconds = lastSecond;
     view = "forecast";
@@ -499,9 +540,12 @@ function start() {
     }
     if (current === 4) return "One trip is an anecdote. Across every selected Xi’an trip, early promises were too optimistic.";
     if (current === 3) {
-      const elapsed = observedOutcome.elapsed_seconds;
-      return "It arrived " + Math.floor(elapsed / 60) + " min " + elapsed % 60 + " s after pickup, well inside " + deadlineMin +
-             " min. The minute-8 promise held.";
+      const elapsed = observedOutcome.elapsed_seconds, made = observedOutcome.arrived_by_deadline;
+      const when = "It arrived " + Math.floor(elapsed / 60) + " min " + elapsed % 60 + " s after pickup";
+      const margin = Math.abs(deadlineMin * 60 - elapsed), close = margin <= 30;
+      const lead = when + (made ? (close ? ", " + margin + " s before the " : ", well inside ") + deadlineMin + " min." :
+        (close ? ", " + margin + " s after the " : ", past the ") + deadlineMin + "-min deadline.");
+      return lead + " " + verdictFor(states.at(-1), observedOutcome);
     }
     if (!s) {
       return seconds < 1 ? "Pickup. The model needs 3 minutes of GPS before its first forecast." :
@@ -511,14 +555,60 @@ function start() {
     const value = pct1(s.calibrated_deadline_probability), verdict = selected ? "in the query." : "out of the query.";
     if (!previous) return minuteLabel(s) + " in: " + value + " chance of making it. " + (selected ? "Above" : "Below") + " the bar → " + verdict;
     const moved = kmBetween(previous.observed_gps.at(-1), pts.at(-1)), left = kmBetween(pts.at(-1), goal);
+    const before = index > 1 ? kmBetween(states[index - 2].observed_gps.at(-1), previous.observed_gps.at(-1)) : 1;
     const change = s.calibrated_deadline_probability < previous.calibrated_deadline_probability ? "falls" : "rises";
     if (moved < 0.1) return "Stuck: the taxi moved " + Math.round(moved * 1000) + " m in " + (s.checkpoint_min - previous.checkpoint_min) +
                             " min. Confidence " + change + " to " + value + " → " + verdict;
-    return "Moving again, " + (left < 0.1 ? "almost at the drop-off" : left.toFixed(1) + " km to go") + ". Confidence " + change +
+    return (before < 0.1 ? "Moving again, " : "Moving, ") + (left < 0.1 ? "almost at the drop-off" : left.toFixed(1) + " km to go") + ". Confidence " + change +
            " to " + value + " → " + verdict;
   }
 
   function minuteLabel(s) { return s.checkpoint_min + " minutes"; }
+
+  // Compare the last issued promise with what happened. Shown only for journeys whose outcome was revealed.
+  function verdictFor(last, outcome) {
+    const kept = passes(last);
+    if (kept && outcome.arrived_by_deadline) return "The minute-8 promise held.";
+    if (kept) return "The minute-8 promise broke.";
+    if (outcome.arrived_by_deadline) return "The query had dropped it, but it made it.";
+    return "The query was right to drop it.";
+  }
+
+  function badgeFor(last, outcome) {
+    const kept = passes(last);
+    if (kept) return outcome.arrived_by_deadline ? ["held", "promise held"] : ["broke", "promise broke"];
+    return outcome.arrived_by_deadline ? ["missed", "dropped, made it"] : ["right", "rightly dropped"];
+  }
+
+  function drawFleet() {
+    allTrips.forEach((item, i) => {
+      element("trip-" + i).setAttribute("aria-pressed", String(i === tripIndex));
+      text("trip-" + i + "-name", tripLabel(item));
+      text("trip-" + i + "-sub", item.checkpoints.map((s) => Math.round(100 * s.calibrated_deadline_probability)).join(" → ") + "%" +
+           (item.city === "Xi'an" ? " · held-out city" : " · training city"));
+      const outcome = revealed.get(item.trip_id), badge = element("trip-" + i + "-badge");
+      badge.hidden = !outcome;
+      if (outcome) {
+        const [state, words] = badgeFor(item.checkpoints.at(-1), outcome);
+        badge.setAttribute("data-state", state);
+        badge.textContent = words;
+      }
+    });
+    fleetOrder = allTrips.map((_, i) => i).filter((i) => i !== tripIndex);
+    let included = 0;
+    fleetOrder.forEach((i, r) => {
+      const item = allTrips[i], at = issuedAt(item.checkpoints, seconds), s = at >= 0 ? item.checkpoints[at] : null;
+      const [row, name, minute, probability, state] = fleetRows[r];
+      row.setAttribute("data-state", s ? (passes(s) ? "in" : "out") : "none");
+      name.textContent = tripLabel(item);
+      minute.textContent = s ? "Minute " + s.checkpoint_min : "—";
+      probability.textContent = s ? pct(s.calibrated_deadline_probability) : "—";
+      state.textContent = s ? (passes(s) ? "Included" : "Excluded") : "Not issued";
+      if (s && passes(s)) included++;
+    });
+    const own = index >= 0 && passes(states[index]) ? 1 : 0;
+    text("fleet-count", (included + own) + " of " + allTrips.length + " taxis in the query at minute " + clockLabel(seconds));
+  }
 
   function drawPipeline(s, selected) {
     for (const id of ["pipe-gps", "pipe-tokens", "pipe-atoms", "pipe-calibration", "pipe-query"]) {
@@ -602,6 +692,7 @@ function start() {
     text("remaining", s && !observedOutcome && seconds === s.checkpoint_min * 60 ? s.deadline_remaining_min + " min" :
          clockLabel(Math.max(0, deadlineMin * 60 - shown)));
     drawPipeline(s, selected);
+    drawFleet();
     if (view === "transfer") drawTransfer();
     text("threshold-label", threshold.value + "%");
     text("threshold-echo", threshold.value + "%");
@@ -623,7 +714,7 @@ function start() {
       text("query-minute", "Minute " + s.checkpoint_min);
       text("query-probability", probability);
       text("query-state", selected ? "Included" : "Excluded");
-      text("age", s.forecast_age_seconds + " s");
+      text("age", (s.forecast_age_seconds ?? 0) + " s");
       text("versions", s.forecast_version + " · " + s.calibration_version);
       text("issued", utc(s.issued_at_utc));
     } else {
@@ -645,6 +736,7 @@ function start() {
       const elapsed = observedOutcome.elapsed_seconds;
       text("outcome", "Recorded arrival: " + Math.floor(elapsed / 60) + " min " + elapsed % 60 + " s after pickup (" +
            utc(observedOutcome.arrival_at_utc) + "). Deadline " + (observedOutcome.arrived_by_deadline ? "met." : "missed."));
+      element("outcome").setAttribute("data-state", observedOutcome.arrived_by_deadline ? "met" : "missed");
     } else {
       text("outcome", "");
     }
