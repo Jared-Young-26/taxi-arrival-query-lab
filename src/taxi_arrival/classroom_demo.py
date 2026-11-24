@@ -46,47 +46,53 @@ def outcome_for(root, fixture):
     }
 
 
-def evidence_for(root):
-    results = root / "experiments/results"
-    with (results / "transformer-local-calibration-v1/metrics.csv").open(encoding="utf-8", newline="") as stream:
-        reliability = [
-            {
-                "method": row["method"], "cohort": row["cohort"],
-                "coverage": float(row["coverage_80"]), "width_min": float(row["width_min"]),
-                "brier": float(row["brier"]), "journeys": int(row["journeys"]),
-            }
-            for row in csv.DictReader(stream) if row["checkpoint_min"] == "8"
-        ]
-    with (results / "replay-benchmark-v1/policies.csv").open(encoding="utf-8", newline="") as stream:
-        policies = [
-            {"policy": row["policy"], "writes": int(row["forecast_writes"]),
-             "disagreement": float(row["decision_disagreement"])}
-            for row in csv.DictReader(stream)
-        ]
+def csv_rows(root):
+    """Read a results CSV by its repository path; the lab server passes database rows instead."""
+    def read(relative):
+        with (root / relative).open(encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+    return read
+
+
+def evidence_for(root, rows=None):
+    rows = rows or csv_rows(root)
+    results = "experiments/results/"
+    reliability = [
+        {
+            "method": row["method"], "cohort": row["cohort"],
+            "coverage": float(row["coverage_80"]), "width_min": float(row["width_min"]),
+            "brier": float(row["brier"]), "journeys": int(row["journeys"]),
+        }
+        for row in rows(results + "transformer-local-calibration-v1/metrics.csv") if row["checkpoint_min"] == "8"
+    ]
+    policies = [
+        {"policy": row["policy"], "writes": int(row["forecast_writes"]),
+         "disagreement": float(row["decision_disagreement"])}
+        for row in rows(results + "replay-benchmark-v1/policies.csv")
+    ]
     # Selected-set reliability at the 80% classroom threshold for the displayed model and city.
-    with (results / "paired-evaluation-v1/metrics.csv").open(encoding="utf-8", newline="") as stream:
-        selection = [
-            {"checkpoint_min": int(row["checkpoint_min"]), "journeys": int(row["journeys"]),
-             "selected": int(row["selected"]), "mean_promise": float(row["mean_promise"]),
-             "observed_success": float(row["observed_success"])}
-            for row in csv.DictReader(stream)
-            if row["city"] == "Xi'an" and row["cohort"] == "all" and row["method"] == "prefix-63810"
-        ]
+    selection = [
+        {"checkpoint_min": int(row["checkpoint_min"]), "journeys": int(row["journeys"]),
+         "selected": int(row["selected"]), "mean_promise": float(row["mean_promise"]),
+         "observed_success": float(row["observed_success"])}
+        for row in rows(results + "paired-evaluation-v1/metrics.csv")
+        if row["city"] == "Xi'an" and row["cohort"] == "all" and row["method"] == "prefix-63810"
+    ]
     return {"reliability": reliability, "policies": policies, "selection": selection,
-            "rotation": rotation_for(root)}
+            "rotation": rotation_for(root, rows)}
 
 
 ROTATION_MODELS = ("Prefix transformer", "Summary trees")
 
 
-def rotation_for(root):
+def rotation_for(root, rows=None):
     """Pool the existing leave-one-city-out folds over their training seeds; nothing is refitted here."""
+    rows = rows or csv_rows(root)
     groups = {}
-    with (root / "outputs/spatial_rl/spatial_metrics.csv").open(encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if (row["context"] == "Normal context" and row["scope"] == "All paired journeys"
-                    and row["model"] in ROTATION_MODELS):
-                groups.setdefault((row["held_city"], row["model"], int(row["checkpoint_min"])), []).append(row)
+    for row in rows("outputs/spatial_rl/spatial_metrics.csv"):
+        if (row["context"] == "Normal context" and row["scope"] == "All paired journeys"
+                and row["model"] in ROTATION_MODELS):
+            groups.setdefault((row["held_city"], row["model"], int(row["checkpoint_min"])), []).append(row)
     output = []
     for (city, model, minute), rows in sorted(groups.items()):
         journeys = {int(row["journeys"]) for row in rows}

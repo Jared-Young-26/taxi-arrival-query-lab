@@ -1,0 +1,30 @@
+      <section class="card lab-grid" id="lab-grid" aria-labelledby="grid-title">
+        <div class="pane-head"><h2 id="grid-title">Run the query on every city</h2>
+          <div class="toggle" role="group" aria-label="Probability"><button type="button" id="grid-calibrated" aria-pressed="true">Calibrated</button><button type="button" id="grid-raw" aria-pressed="false">Raw model</button></div>
+        </div>
+        <div class="lab-filters">
+          <label for="grid-threshold">Minimum probability <output id="grid-threshold-label" for="grid-threshold"></output></label><input id="grid-threshold" type="range" min="0" max="100" value="80">
+          <label>Deadline: pickup + <input id="grid-deadline" type="number" min="9" max="60" step="1" value="13" disabled> min</label>
+          <label><input id="grid-outcomes" type="checkbox"> Include outcomes in downloads</label>
+        </div>
+        <code class="sql" id="grid-sql"></code>
+        <div class="horizontal"><table class="grid-table">
+          <thead><tr><th scope="col">City</th><th scope="col">Minute 3</th><th scope="col">Minute 5</th><th scope="col">Minute 8</th><th scope="col">Download</th></tr></thead>
+          <tbody id="grid-rows"></tbody>
+        </table></div>
+        <p class="subtle" id="grid-note"></p>
+      </section>
+
+      <div class="lab-pair">
+        <section class="card" aria-labelledby="models-title">
+          <div class="pane-head"><h2 id="models-title">Models in the database</h2></div>
+          <div class="horizontal"><table class="models-table"><thead><tr><th scope="col">Model</th><th scope="col">Runs</th><th scope="col">Per journey</th></tr></thead><tbody id="model-rows"></tbody></table></div>
+          <p class="subtle" id="models-note"></p>
+        </section>
+        <section class="card" aria-labelledby="data-title">
+          <div class="pane-head"><h2 id="data-title">Where the data comes from</h2></div>
+          <dl class="facts" id="data-facts"></dl>
+          <p class="subtle">The database is rebuilt from the hash-checked evidence release. Partners get the same file with <code>python scripts/fetch_data.py --bundle evidence</code> then <code>python -m taxi_arrival.lab_db build</code>. The source datasets carry no redistribution rights, so share exports privately.</p>
+        </section>
+      </div>
+

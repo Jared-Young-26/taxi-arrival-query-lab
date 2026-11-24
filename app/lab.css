@@ -1,0 +1,15 @@
+.lab-explorer, .lab-grid { margin-top: 16px; }
+.lab-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0 12px; }
+.lab-filters label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted, #475763); }
+.lab-filters select, .lab-filters input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid #c9bfa9; border-radius: 6px; background: #fff; }
+.lab-filters input[type=number] { width: 4.5em; }
+.lab-table td, .grid-table td, .models-table td { font-variant-numeric: tabular-nums; }
+.lab-table tr[data-state=in] td:nth-child(5), .grid-table .cell-in { color: #0f5f59; font-weight: 600; }
+.lab-table tr[data-loaded=true] { background: #fff6d8; }
+.lab-table td:last-child { white-space: nowrap; }
+.lab-table button, .lab-table a, .grid-table a { font-size: 13px; margin-right: 6px; }
+.lab-pager { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.grid-bar { display: block; height: 6px; margin-top: 4px; background: #ebe5d8; border-radius: 3px; overflow: hidden; }
+.grid-bar span { display: block; height: 100%; background: #14746d; }
+.lab-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .lab-pair { grid-template-columns: 1fr; } }

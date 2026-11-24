@@ -316,12 +316,12 @@ function start() {
   const tokensOf = (s) => s.token_values.filter((_, i) => s.token_valid[i]);
   // Tokens are past-only, so each checkpoint's rows are the first rows of the last checkpoint's table.
   // That lets the table fill in minute by minute while the taxi drives.
-  for (const trip of allTrips) {
-    if (trip.checkpoints.map((s) => s.checkpoint_min).join(",") !== "3,5,8") {
+  function checkTrip(item) {
+    if (item.checkpoints.map((s) => s.checkpoint_min).join(",") !== "3,5,8") {
       throw new Error("Expected the three recorded replay checkpoints.");
     }
-    const final = tokensOf(trip.checkpoints.at(-1));
-    for (const s of trip.checkpoints) {
+    const final = tokensOf(item.checkpoints.at(-1));
+    for (const s of item.checkpoints) {
       const rows = tokensOf(s);
       if (rows.length !== s.checkpoint_min + 1 || !calibration[String(s.checkpoint_min)] ||
           rows.some((row, r) => row.some((value, c) => Math.abs(value - final[r][c]) > 1e-6))) {
@@ -329,6 +329,9 @@ function start() {
       }
     }
   }
+  allTrips.forEach(checkTrip);
+  // Served by the local lab database: outcomes come from /api/outcome and any stored journey can be loaded.
+  const fromLab = Boolean(document.body && document.body.dataset && document.body.dataset.backend === "lab");
   const rotation = evidence.rotation, cities = evidence.cities;
   let trip, states, finalTokens, deadlineMin, goal, fixes, lastSecond, tripIndex = 0;
   const track = element("scrub"), threshold = element("threshold"), reveal = element("reveal");
@@ -356,6 +359,22 @@ function start() {
   });
   for (const city of CITY_ORDER) { fold(city, MODELS.prefix); fold(city, MODELS.trees); }
   startControls();
+  if (fromLab) {
+    // The lab panel swaps a stored journey into the selected taxi slot.
+    window.queryLab = {
+      load(item) {
+        checkTrip(item);
+        const existing = allTrips.findIndex((other) => other.trip_id === item.trip_id);
+        if (existing >= 0) { chooseTrip(existing); return; }
+        halt();
+        revealed.delete(allTrips[tripIndex].trip_id);
+        allTrips[tripIndex] = item;
+        chooseTrip(tripIndex);
+      },
+      current: () => trip,
+      threshold: level,
+    };
+  }
   element("workspace").hidden = false;
   text("model-version", fixture.model_version);
   const total = cohort[0].journeys.toLocaleString("en-US");
@@ -489,9 +508,22 @@ function start() {
   }
 
   function revealOutcome() {
+    if (fromLab) {
+      const asked = trip;
+      reveal.disabled = true;
+      window.fetch("/api/outcome?trip=" + encodeURIComponent(asked.trip_id))
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Outcome unavailable"))))
+        .then((record) => { if (trip === asked) showOutcome(record); })
+        .catch((error) => { text("narration", "The recorded outcome could not be read from the lab database."); console.warn(error); });
+      return;
+    }
     // The outcome is parsed only after the user asks what happened.
     if (!outcomeRecord) outcomeRecord = JSON.parse(element("outcome-data").textContent);
-    observedOutcome = tripIndex === 0 ? outcomeRecord : outcomeRecord.others[trip.trip_id];
+    showOutcome(tripIndex === 0 ? outcomeRecord : outcomeRecord.others[trip.trip_id]);
+  }
+
+  function showOutcome(record) {
+    observedOutcome = record;
     revealed.set(trip.trip_id, observedOutcome);
     index = states.length - 1;
     seconds = lastSecond;

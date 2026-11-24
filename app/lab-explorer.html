@@ -1,0 +1,17 @@
+      <section class="card lab-explorer" id="lab-explorer" aria-labelledby="lab-title">
+        <div class="pane-head"><h2 id="lab-title">Load any stored journey</h2><span class="subtle" id="lab-source"></span></div>
+        <form class="lab-filters" id="lab-form">
+          <label>City <select id="lab-city"><option>Porto</option><option>San Francisco</option><option>Chengdu</option><option selected>Xi'an</option></select></label>
+          <label>Rank by minute <select id="lab-minute"><option>3</option><option>5</option><option selected>8</option></select></label>
+          <label>Chance from <input id="lab-pmin" type="number" min="0" max="100" step="1" value="0"> to <input id="lab-pmax" type="number" min="0" max="100" step="1" value="100"> %</label>
+          <button id="lab-search" class="primary" type="submit">Search</button>
+        </form>
+        <p class="subtle" id="lab-count" role="status"></p>
+        <div class="horizontal"><table class="lab-table">
+          <thead><tr><th scope="col">Trip</th><th scope="col">Role</th><th scope="col">Pickup</th><th scope="col">Raw</th><th scope="col">Calibrated</th><th scope="col">Median left</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody id="lab-rows"></tbody>
+        </table></div>
+        <div class="lab-pager"><button type="button" id="lab-prev">Previous</button><span id="lab-page" class="subtle"></span><button type="button" id="lab-next">Next</button></div>
+        <p class="subtle">Load puts the journey in the selected taxi slot above, with its own stored forecasts, tokens and atoms. Its outcome stays hidden until you press What happened.</p>
+      </section>
+
