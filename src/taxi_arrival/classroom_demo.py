@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .baseline import XIAN_JOURNEY_PATH
-from .contracts import THRESHOLD_TOLERANCE
+from .baseline import XIAN_JOURNEY_PATH, load_event_calibrators, source_calibration_version
+from .contracts import CHECKPOINTS, THRESHOLD_TOLERANCE
 from .replay_fixture import replay_fixture
 
 
@@ -60,7 +60,55 @@ def evidence_for(root):
             for row in csv.DictReader(stream)
             if row["city"] == "Xi'an" and row["cohort"] == "all" and row["method"] == "prefix-63810"
         ]
-    return {"reliability": reliability, "policies": policies, "selection": selection}
+    return {"reliability": reliability, "policies": policies, "selection": selection,
+            "rotation": rotation_for(root)}
+
+
+ROTATION_MODELS = ("Prefix transformer", "Summary trees")
+
+
+def rotation_for(root):
+    """Pool the existing leave-one-city-out folds over their training seeds; nothing is refitted here."""
+    groups = {}
+    with (root / "outputs/spatial_rl/spatial_metrics.csv").open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if (row["context"] == "Normal context" and row["scope"] == "All paired journeys"
+                    and row["model"] in ROTATION_MODELS):
+                groups.setdefault((row["held_city"], row["model"], int(row["checkpoint_min"])), []).append(row)
+    output = []
+    for (city, model, minute), rows in sorted(groups.items()):
+        journeys = {int(row["journeys"]) for row in rows}
+        if len(journeys) != 1:
+            raise ValueError("Rotation seeds disagree on the held-out cohort")
+        mean = lambda key: sum(float(row[key]) for row in rows) / len(rows)
+        chosen = [row for row in rows if float(row["selected"]) > 0]
+        weight = sum(float(row["selected"]) for row in chosen)
+        pooled = lambda key: sum(float(row["selected"]) * float(row[key]) for row in chosen) / weight if weight else None
+        output.append({
+            "held_city": city, "model": model, "checkpoint_min": minute, "seeds": len(rows),
+            "journeys": journeys.pop(), "selected": weight / len(rows), "promised": pooled("promised"),
+            "observed": pooled("observed"), "mae_min": mean("MAE_min"), "coverage_80": mean("coverage_80"),
+            "brier": mean("Brier"),
+        })
+    return output
+
+
+def cities_for(root):
+    """Trip counts by role and GPS cadence for each released city."""
+    from .city_data import CITIES
+    from .query_lab import city_catalog
+    return {city: {key: value for key, value in city_catalog(root, city).items() if key in ("roles", "cadence")}
+            for city in CITIES}
+
+
+def calibration_knots(root):
+    """Isotonic thresholds of the source-only calibrator used at each checkpoint."""
+    mappings = load_event_calibrators(root)
+    knots = {}
+    for minute in CHECKPOINTS:
+        fitted = mappings[source_calibration_version(minute)].__self__
+        knots[str(minute)] = [fitted.X_thresholds_.tolist(), fitted.y_thresholds_.tolist()]
+    return knots
 
 
 def inline_json(value):
@@ -70,11 +118,11 @@ def inline_json(value):
 
 def build_demo(root, output, *, verify_inference=False):
     fixture = replay_fixture(root, verify_inference=verify_inference)
-    # Export only the inputs and results consumed by the classroom interface.
-    for checkpoint in fixture["checkpoints"]:
-        del checkpoint["token_values"], checkpoint["token_valid"]
+    # The per-minute tokens stay in the export so the page can show what the transformer reads.
     fixture["threshold_tolerance"] = THRESHOLD_TOLERANCE
-    data = {"fixture": fixture, "evidence": evidence_for(root)}
+    evidence = evidence_for(root)
+    evidence["cities"] = cities_for(root)
+    data = {"fixture": fixture, "evidence": evidence, "calibration": calibration_knots(root)}
     retrospective = outcome_for(root, fixture)
     source = root / "app"
     html = (source / "classroom.html").read_text(encoding="utf-8")

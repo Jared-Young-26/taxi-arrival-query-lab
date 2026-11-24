@@ -30,7 +30,7 @@ class Element {
   getContext() {
     const draw = () => {};
     return Object.fromEntries(["scale", "beginPath", "setLineDash", "moveTo", "lineTo", "stroke",
-      "arc", "fill", "fillText", "fillRect"].map((name) => [name, draw]));
+      "arc", "fill", "fillText", "fillRect", "save", "restore", "translate", "rotate"].map((name) => [name, draw]));
   }
 }
 
@@ -68,8 +68,13 @@ function cleanStart() {
       clearInterval(id) { timers.delete(id); },
     },
   });
-  return {get, buttons, timers, readCount: () => outcomeReads,
-    advancePlayback: () => timers.values().next().value()};
+  // Tick the drive timer until the shown checkpoint changes (or the drive ends).
+  const driveUntilChange = () => {
+    const before = get("query-minute").textContent;
+    for (let i = 0; i < 2000 && timers.size && get("query-minute").textContent === before; i++) timers.values().next().value();
+  };
+  const driveToEnd = () => { for (let i = 0; i < 2000 && timers.size; i++) timers.values().next().value(); };
+  return {get, buttons, timers, readCount: () => outcomeReads, driveUntilChange, driveToEnd};
 }
 
 function expectCheckpoint(get, minute, probability, status) {
@@ -99,6 +104,24 @@ test("offline export carries pinned forecast inputs and a separate retrospective
   assert.deepEqual([3, 5, 8].map((m) => (100 * selection[m].observed_success).toFixed(2)), ["58.96", "73.17", "89.74"]);
   assert.deepEqual([3, 5, 8].map((m) => (100 * selection[m].mean_promise).toFixed(2)), ["91.99", "92.04", "92.51"]);
   assert(evidence.selection.every((row) => row.journeys === 19730));
+  // The transformer reads one six-number token per observed minute; the calibrator reproduces the stored values.
+  const data = JSON.parse(raw);
+  for (const row of fixture.checkpoints) {
+    assert.equal(row.token_valid.filter(Boolean).length, row.checkpoint_min + 1);
+    const inTime = row.remaining_time_atoms_min.reduce((sum, atom, i) => sum + (atom <= row.deadline_remaining_min ? row.probability_masses[i] : 0), 0);
+    assert(Math.abs(inTime - row.raw_deadline_probability) < 1e-9);
+    const [xs, ys] = data.calibration[String(row.checkpoint_min)];
+    const k = xs.findIndex((x) => x >= row.raw_deadline_probability);
+    const share = xs[k] === xs[k - 1] ? 0 : (row.raw_deadline_probability - xs[k - 1]) / (xs[k] - xs[k - 1]);
+    assert(Math.abs(ys[k - 1] + share * (ys[k] - ys[k - 1]) - row.calibrated_deadline_probability) < 1e-9);
+  }
+  // City rotation rows come from the existing leave-one-city-out study for every held-out city.
+  const fold = (city, model, minute) => evidence.rotation.find((r) => r.held_city === city && r.model === model && r.checkpoint_min === minute);
+  assert.deepEqual(["Porto", "San Francisco", "Chengdu", "Xi'an"].map((c) => fold(c, "Prefix transformer", 8).mae_min.toFixed(3)),
+                   ["2.738", "1.787", "2.310", "4.061"]);
+  assert.deepEqual(["Porto", "San Francisco", "Chengdu", "Xi'an"].map((c) => fold(c, "Prefix transformer", 8).journeys), [6417, 6758, 109, 19730]);
+  assert(evidence.rotation.every((r) => r.seeds === (r.model === "Prefix transformer" ? 3 : 1)));
+  assert.equal(evidence.cities["San Francisco"].roles.train, 41358);
 });
 
 test("fresh start plays the three recorded checkpoints and reveals the outcome only on request", () => {
@@ -109,12 +132,19 @@ test("fresh start plays the three recorded checkpoints and reveals the outcome o
   assert.equal(get("outcome").hidden, true);
   expectCheckpoint(get, 3, "86.30%", "Included");
   get("play").fire("click");
-  app.advancePlayback();
+  assert.equal(get("probability").textContent, "—");
+  assert.equal(get("query-state").textContent, "Not issued");
+  assert.match(get("narration").textContent, /needs 3 minutes of GPS/);
+  app.driveUntilChange();
+  expectCheckpoint(get, 3, "86.30%", "Included");
+  app.driveUntilChange();
   expectCheckpoint(get, 5, "64.90%", "Excluded");
   assert.equal(get("reveal").disabled, true);
-  app.advancePlayback();
+  app.driveUntilChange();
   expectCheckpoint(get, 8, "92.19%", "Included");
+  app.driveToEnd();
   assert.equal(app.timers.size, 0);
+  assert.equal(get("reveal").disabled, false);
   assert.equal(app.readCount(), 0);
   get("reveal").fire("click");
   assert.equal(get("outcome").hidden, false);
@@ -145,7 +175,7 @@ test("scrubbing cancels playback and the threshold changes the cohort query resu
   expectCheckpoint(get, 3, "86.30%", "Included");
 });
 
-test("Next walks the six story steps and only reads the outcome when it is reached", () => {
+test("Next walks the seven story steps and only reads the outcome when it is reached", () => {
   const app = cleanStart(), {get} = app;
   assert.equal(get("forecast-view").hidden, false);
   assert.equal(get("cohort-view").hidden, true);
@@ -165,7 +195,13 @@ test("Next walks the six story steps and only reads the outcome when it is reach
   assert.equal(get("forecast-view").hidden, true);
   assert.match(get("cohort-caption").textContent, /5,641 at minute 3, 3,943 at minute 5, 3,198 at minute 8/);
   get("next").fire("click");
+  assert.equal(get("transfer-view").hidden, false);
+  assert.equal(get("map-view").hidden, true);
+  assert.equal(get("held-city").textContent, "Xi’an");
+  assert.match(get("narration").textContent, /Learn from Porto, San Francisco, Chengdu\. Test on Xi’an: minute 3 promised 91%, 60% arrived/);
+  get("next").fire("click");
   assert.equal(get("takeaway-view").hidden, false);
+  assert.match(get("takeaway-transfer").textContent, /San Francisco 4, Porto 15, Xi’an 31 points/);
   assert.match(get("takeaway-gap").textContent, /promised 92\.0% but only 59\.0% arrived on time/);
   assert.match(get("takeaway-trend").textContent, /33 → 19 → 3 points/);
   get("reset").fire("click");
@@ -173,4 +209,23 @@ test("Next walks the six story steps and only reads the outcome when it is reach
   assert.equal(get("forecast-view").hidden, false);
   assert.equal(get("takeaway-view").hidden, true);
   assert.equal(get("outcome").hidden, true);
+});
+
+test("swapping the held-out city shows that fold's real rotation result", () => {
+  const {get} = cleanStart();
+  get("story-transfer").fire("click");
+  get("city-1").fire("click");
+  assert.equal(get("held-city").textContent, "San Francisco");
+  assert.equal(get("fold-mae").textContent, "1.79 min");
+  assert.equal(get("fold-gap").textContent, "+4 pts");
+  assert.deepEqual([0, 1, 2].map((i) => get("train-name-" + i).textContent), ["Porto", "Chengdu", "Xi’an"]);
+  get("city-2").fire("click");
+  assert.match(get("narration").textContent, /Chengdu: only 1 trip selected at minute 3\. Too few to judge/);
+  assert.match(get("transfer-scope").textContent, /very few test trips/);
+  get("model-trees").fire("click");
+  assert.equal(get("fold-model").textContent, "Simple trees");
+  assert.equal(get("fold-seeds").textContent, "retrained once");
+  get("reset").fire("click");
+  assert.equal(get("transfer-view").hidden, true);
+  expectCheckpoint(get, 3, "86.30%", "Included");
 });

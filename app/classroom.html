@@ -32,10 +32,11 @@
           <li><button type="button" data-step="2" aria-pressed="false"><small>3</small><strong>Minute 8</strong><span></span></button></li>
           <li><button type="button" id="reveal" aria-pressed="false" aria-controls="outcome" disabled><small>4</small><strong>What happened</strong><span id="reveal-hint">after minute 8</span></button></li>
           <li><button type="button" id="story-cohort" aria-pressed="false"><small>5</small><strong>All Xi’an trips</strong><span id="cohort-chip"></span></button></li>
-          <li><button type="button" id="story-takeaway" aria-pressed="false"><small>6</small><strong>Takeaway</strong><span>so what?</span></button></li>
+          <li><button type="button" id="story-transfer" aria-pressed="false"><small>6</small><strong>Other cities</strong><span>swap the test city</span></button></li>
+          <li><button type="button" id="story-takeaway" aria-pressed="false"><small>7</small><strong>Takeaway</strong><span>so what?</span></button></li>
         </ol>
         <div class="story-actions">
-          <button id="play" class="primary" type="button">Play</button>
+          <button id="play" class="primary" type="button">Drive</button>
           <button id="next" type="button">Next</button>
           <button id="reset" type="button">Reset</button>
         </div>
@@ -45,11 +46,11 @@
 
       <p id="narration" class="narration" role="status"></p>
 
-      <div class="stage">
-        <section class="card pane" aria-labelledby="map-title">
+      <div class="stage" id="stage">
+        <section class="card pane" id="map-view" aria-labelledby="map-title">
           <div class="pane-head"><h2 id="map-title">Where the taxi is</h2><span class="clock" id="clock"></span></div>
-          <canvas id="map" class="map" role="img" aria-label="Observed GPS path and drop-off point"></canvas>
-          <div class="legend"><span class="observed">GPS so far</span><span class="latest">Taxi now</span><span class="destination">Drop-off</span><span id="later-legend" class="later" hidden>Rest of the trip</span></div>
+          <canvas id="map" class="map" role="img" aria-label="Taxi on its recorded GPS path toward the drop-off point"></canvas>
+          <div class="legend"><span class="observed">GPS so far</span><span class="sampled">Fix the model reads (1 per min)</span><span class="destination">Drop-off</span><span id="later-legend" class="later" hidden>Rest of the trip</span></div>
           <dl class="stats">
             <div><dt>GPS pings</dt><dd id="pings"></dd></div>
             <div><dt>To drop-off</dt><dd id="distance"></dd></div>
@@ -59,10 +60,10 @@
 
         <section class="card pane" id="forecast-view" aria-labelledby="forecast-title">
           <div class="pane-head"><h2 id="forecast-title">Chance it arrives on time</h2><span id="membership" class="badge"></span></div>
-          <p class="big"><strong id="probability"></strong></p>
+          <p class="big"><strong id="probability"></strong><span id="issued-note" class="issued-note"></span></p>
           <div class="gauge" aria-hidden="true"><div class="gauge-track"><div id="gauge-fill" class="gauge-fill"></div><div id="gauge-bar" class="gauge-bar"></div></div><span id="gauge-label" class="gauge-label"></span></div>
           <h3>Confidence over the trip</h3>
-          <canvas id="timeline" class="timeline" role="img" aria-label="Arrival probability at each checkpoint against the threshold"></canvas>
+          <canvas id="timeline" class="timeline" role="img" aria-label="Issued arrival probability over trip time against the threshold"></canvas>
           <p id="outcome" class="outcome" role="status" hidden></p>
         </section>
 
@@ -73,15 +74,66 @@
           <div class="legend"><span class="promised">Promised (average probability)</span><span class="actual">Actually arrived on time</span></div>
         </section>
 
-        <section class="card pane takeaway" id="takeaway-view" aria-labelledby="takeaway-title" hidden>
+        <section class="card pane wide" id="transfer-view" aria-labelledby="transfer-title" hidden>
+          <div class="pane-head"><h2 id="transfer-title">Swap the held-out city</h2>
+            <div class="toggle" role="group" aria-label="Model"><button type="button" id="model-prefix" aria-pressed="true">Transformer</button><button type="button" id="model-trees" aria-pressed="false">Simple trees</button></div>
+          </div>
+          <div class="city-picker" role="group" aria-label="Held-out city">
+            <button type="button" id="city-0" data-city="Porto" aria-pressed="false">Porto</button>
+            <button type="button" id="city-1" data-city="San Francisco" aria-pressed="false">San Francisco</button>
+            <button type="button" id="city-2" data-city="Chengdu" aria-pressed="false">Chengdu</button>
+            <button type="button" id="city-3" data-city="Xi'an" aria-pressed="true">Xi’an</button>
+          </div>
+          <div class="transfer">
+            <div class="flow" aria-label="Which cities trained the model and which one tested it">
+              <div class="flow-col"><p class="flow-label">Learns from</p><ul id="train-cities" class="train-cities"><li><span class="train-name" id="train-name-0"></span><span class="train-bar"><span id="train-bar-0"></span></span><span class="train-count" id="train-count-0"></span></li><li><span class="train-name" id="train-name-1"></span><span class="train-bar"><span id="train-bar-1"></span></span><span class="train-count" id="train-count-1"></span></li><li><span class="train-name" id="train-name-2"></span><span class="train-bar"><span id="train-bar-2"></span></span><span class="train-count" id="train-count-2"></span></li></ul></div>
+              <div class="flow-arrow" aria-hidden="true">→</div>
+              <div class="flow-col model-box"><p class="flow-label">Model</p><strong id="fold-model"></strong><span id="fold-seeds" class="subtle"></span></div>
+              <div class="flow-arrow" aria-hidden="true">→</div>
+              <div class="flow-col held-box"><p class="flow-label">Tested on (never seen)</p><strong id="held-city"></strong><span id="held-detail" class="subtle"></span></div>
+            </div>
+            <div>
+              <canvas id="transfer-chart" class="transfer-chart" role="img" aria-label="Promised versus observed on-time rate for the held-out city"></canvas>
+              <div class="legend"><span class="promised">Promised</span><span class="actual">Arrived on time</span></div>
+              <dl class="stats" id="fold-stats">
+                <div><dt>Avg error, min 8</dt><dd id="fold-mae"></dd></div>
+                <div><dt>80% range covers</dt><dd id="fold-coverage"></dd></div>
+                <div><dt>Minute-3 gap</dt><dd id="fold-gap"></dd></div>
+              </dl>
+            </div>
+          </div>
+          <p class="subtle scope" id="transfer-scope"></p>
+        </section>
+
+        <section class="card pane wide takeaway" id="takeaway-view" aria-labelledby="takeaway-title" hidden>
           <div class="pane-head"><h2 id="takeaway-title">Takeaway</h2></div>
           <ol class="points">
             <li><strong>The query is exact.</strong><span>Given the model’s distribution, the database returns exactly the taxis with P ≥ the threshold.</span></li>
             <li><strong>The probability is not automatically honest.</strong><span id="takeaway-gap"></span></li>
             <li><strong>More GPS, better promises.</strong><span id="takeaway-trend"></span></li>
+            <li><strong>A new city is the hard part.</strong><span id="takeaway-transfer"></span></li>
           </ol>
         </section>
       </div>
+
+      <section class="card pipeline" id="pipeline" aria-labelledby="pipeline-title">
+        <div class="pane-head"><h2 id="pipeline-title">How the model got <span id="pipe-answer"></span></h2><span class="subtle" id="pipe-minute"></span></div>
+        <ol class="stages">
+          <li class="stage-card" id="pipe-gps"><p class="stage-name"><small>A</small>GPS fixes</p>
+            <p class="stage-value" id="pipe-gps-value"></p><p class="stage-note">Sampled once a minute: one row per minute.</p></li>
+          <li class="stage-card wide-card" id="pipe-tokens"><p class="stage-name"><small>B</small>What the model reads</p>
+            <canvas id="tokens" class="tokens" role="img" aria-label="Token table: one row per minute, six measurements each"></canvas>
+            <p class="stage-note" id="pipe-tokens-note"></p></li>
+          <li class="stage-card wide-card" id="pipe-atoms"><p class="stage-name"><small>C</small>Transformer: time left</p>
+            <canvas id="atoms" class="atoms" role="img" aria-label="Thirteen equally weighted guesses of remaining time against the deadline"></canvas>
+            <p class="stage-note" id="pipe-atoms-note"></p></li>
+          <li class="stage-card wide-card" id="pipe-calibration"><p class="stage-name"><small>D</small>Calibration</p>
+            <canvas id="calibration" class="calibration" role="img" aria-label="Isotonic calibration curve mapping raw to calibrated probability"></canvas>
+            <p class="stage-note" id="pipe-calibration-note"></p></li>
+          <li class="stage-card" id="pipe-query"><p class="stage-name"><small>E</small>Query</p>
+            <p class="stage-value" id="pipe-query-value"></p><p class="stage-note" id="pipe-query-note"></p></li>
+        </ol>
+      </section>
 
       <section class="card query" aria-labelledby="query-title">
         <div class="query-head">
