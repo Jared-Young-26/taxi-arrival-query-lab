@@ -69,6 +69,8 @@
           <div class="gauge" aria-hidden="true"><div class="gauge-track"><div id="gauge-fill" class="gauge-fill"></div><div id="gauge-bar" class="gauge-bar"></div></div><span id="gauge-label" class="gauge-label"></span></div>
           <h3>Confidence over the trip</h3>
           <canvas id="timeline" class="timeline" role="img" aria-label="Issued arrival probability over trip time against the threshold"></canvas>
+          <label class="subtle clock-toggle" for="clock-view"><input type="checkbox" id="clock-view"> Show between forecasts (exploratory)</label>
+          <p class="subtle clock-note" id="clock-note" hidden>Solid dots are the issued forecasts and decide the query. The thin dashed line is the last forecast's 13 futures re-weighted as the taxi keeps driving without arriving, shown as a raw chance: no calibrator was fitted for it. Hollow dots (lab only) re-run the model at minutes it was never trained or calibrated for.</p>
           <p id="outcome" class="outcome" role="status" hidden></p>
         </section>
 
@@ -130,7 +132,7 @@
             <canvas id="tokens" class="tokens" role="img" aria-label="Token table: one row per minute, six measurements each"></canvas>
             <p class="stage-note" id="pipe-tokens-note"></p></li>
           <li class="stage-card wide-card" id="pipe-atoms"><p class="stage-name"><small>C</small>Transformer: time left</p>
-            <canvas id="atoms" class="atoms" role="img" aria-label="Thirteen equally weighted guesses of remaining time against the deadline"></canvas>
+            <canvas id="atoms" class="atoms" role="img" aria-label="Thirteen weighted guesses of remaining time against the deadline: the middle seven count 10% each, the outer ones less"></canvas>
             <p class="stage-note" id="pipe-atoms-note"></p></li>
           <li class="stage-card wide-card" id="pipe-calibration"><p class="stage-name"><small>D</small>Calibration</p>
             <canvas id="calibration" class="calibration" role="img" aria-label="Isotonic calibration curve mapping raw to calibrated probability"></canvas>

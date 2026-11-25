@@ -135,6 +135,31 @@ class LabInferenceTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM whatif_scenarios WHERE city=?", (city,)).fetchone()[0]
             self.assertGreaterEqual(count, 8)
 
+    def test_minute_runs_between_checkpoints(self):
+        from taxi_arrival.features import prefix_tokens
+        times = np.arange(0, 600, 15.0)
+        xy = np.column_stack([times * 8, times * 3])
+        for minute in CHECKPOINTS:  # the opt-in path is the pinned path at the checkpoints
+            mask = times <= minute * 60
+            normal = prefix_tokens(times[mask], xy[mask], xy[-1], minute)
+            opened = prefix_tokens(times[mask], xy[mask], xy[-1], minute, exploratory=True)
+            np.testing.assert_array_equal(normal[0], opened[0])
+        with self.assertRaises(ValueError):
+            prefix_tokens(times[times <= 240], xy[times <= 240], xy[-1], 4)
+        self.assertEqual(self.report["inference"]["minute_runs"]["runs"], 36)
+        trip = self.issued.trip_id.iloc[0]
+        minutes = self.lab.replay(trip)["exploratory_minutes"]
+        self.assertEqual([m["minute"] for m in minutes], [4, 6, 7])
+        self.assertEqual([m["calibrator_min"] for m in minutes], [3, 5, 5])
+        for run in minutes:
+            atoms = np.array(run["remaining_time_atoms_min"])
+            self.assertAlmostEqual(float((np.array(run["probability_masses"]) * (atoms <= 13 - run["minute"])).sum()),
+                                   run["raw_deadline_probability"], places=4)
+        scores = self.lab.minute_scores()
+        self.assertEqual(len(scores), 24)
+        self.assertEqual({row["kind"] for row in scores if row["minute"] in CHECKPOINTS}, {"checkpoint"})
+        self.assertTrue(all(0 <= row["brier"] <= 1 for row in scores))
+
 
 if __name__ == "__main__":
     unittest.main()

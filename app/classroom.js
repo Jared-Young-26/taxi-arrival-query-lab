@@ -140,8 +140,48 @@ function drawTaxi(ctx, [x, y], angle) {
   ctx.restore();
 }
 
-// Issued probability as a step line: each forecast holds until the next one is issued.
-function drawTimeline({states, issued, seconds, threshold, deadlineMin}) {
+// Issued probability as a step line: each forecast holds until the next one is issued. This is the default view
+// and the only one that drives the headline number, the gauge and query membership.
+//
+// Opt-in "between forecasts" view (exploratory): the last forecast's 13 futures conditioned on the taxi still
+// driving, P(arrive by the deadline | not arrived by t). It is shown as a RAW probability. The checkpoint
+// calibrators were fitted for the unconditioned start+13 event, so passing this value through them would not give
+// a calibrated probability of anything.
+// The opt-in between-forecasts view. Off by default, so the classroom shows issued forecasts only.
+function clockView() {
+  const box = element("clock-view");
+  return Boolean(box && box.checked);
+}
+
+function clockChance(s, seconds, deadlineMin) {
+  const t = seconds / 60;
+  if (t <= s.checkpoint_min + 1e-9) return {raw: s.raw_deadline_probability, left: s.probability_masses.length};
+  let alive = 0, onTime = 0, left = 0;
+  s.remaining_time_atoms_min.forEach((remaining, i) => {
+    const arrival = s.checkpoint_min + remaining;
+    if (arrival <= t) return;
+    alive += s.probability_masses[i];
+    left++;
+    if (arrival <= deadlineMin + 1e-9) onTime += s.probability_masses[i];
+  });
+  if (alive <= 1e-12) return null;  // every future had the taxi arriving by now: nothing left to condition on
+  return {raw: onTime / alive, left};
+}
+
+// The forecasts known by a given time in the opt-in view: issued checkpoints up to the current one, plus
+// exploratory minute re-runs (lab only) that fall after that checkpoint and at or before the current time.
+function forecastsUntil(states, extra, issued, seconds) {
+  if (issued < 0) return [];
+  const items = states.slice(0, issued + 1).map((s, index) => ({s, index, exploratory: false}));
+  for (const run of extra || []) {
+    if (run.minute * 60 > seconds + 1e-9 || run.minute < states[0].checkpoint_min) continue;
+    if (issued + 1 < states.length && run.minute >= states[issued + 1].checkpoint_min) continue;
+    items.push({exploratory: true, s: {...run, checkpoint_min: run.minute}});
+  }
+  return items.sort((a, b) => a.s.checkpoint_min - b.s.checkpoint_min);
+}
+
+function drawTimeline({states, issued, seconds, threshold, deadlineMin, clock, extra}) {
   const {ctx, width, height} = canvasArea("timeline");
   const left = 40, right = width - 16, top = 18, bottom = height - 26;
   const x = (minute) => left + (right - left) * minute / deadlineMin;
@@ -162,13 +202,39 @@ function drawTimeline({states, issued, seconds, threshold, deadlineMin}) {
           minute === deadlineMin ? "right" : "center");
   }
   const now = Math.min(seconds / 60, deadlineMin);
+  // Issued forecasts (calibrated): these decide membership.
   states.slice(0, issued + 1).forEach((s, i) => {
     const until = i < issued ? states[i + 1].checkpoint_min : Math.max(now, s.checkpoint_min);
     const value = s.calibrated_deadline_probability, pass = value >= threshold;
     if (i) stroke(ctx, [[x(s.checkpoint_min), y(states[i - 1].calibrated_deadline_probability)], [x(s.checkpoint_min), y(value)]],
                   COLORS.ink, 1.5, [2, 3]);
     stroke(ctx, [[x(s.checkpoint_min), y(value)], [x(until), y(value)]], pass ? COLORS.yes : COLORS.no, 3);
-    dot(ctx, [x(s.checkpoint_min), y(value)], i === issued ? 8 : 6, pass ? COLORS.yes : COLORS.no);
+  });
+  if (clock) {
+    // Opt-in, exploratory: raw clock-conditioned chance as a thin dashed line, minute re-runs as hollow raw dots.
+    const shown = forecastsUntil(states, extra, issued, seconds);
+    shown.forEach((item, i) => {
+      const s = item.s, minute = s.checkpoint_min;
+      const until = i + 1 < shown.length ? shown[i + 1].s.checkpoint_min : Math.max(now, minute);
+      let previous = null;
+      for (let t = minute * 60; t < until * 60 + 5; t += 5) {
+        const live = clockChance(s, Math.min(t, until * 60), deadlineMin);
+        if (!live) break;
+        const point = [x(Math.min(t, until * 60) / 60), y(live.raw)];
+        if (previous) stroke(ctx, [previous, point], COLORS.muted, 1.5, [4, 3]);
+        previous = point;
+      }
+    });
+    for (const item of shown) {
+      if (!item.exploratory) continue;
+      ctx.save(); ctx.fillStyle = "#fffdf8"; ctx.strokeStyle = COLORS.muted; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x(item.s.checkpoint_min), y(item.s.raw_deadline_probability), 4.5, 0, 2 * Math.PI);
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  }
+  states.slice(0, issued + 1).forEach((s, i) => {
+    const value = s.calibrated_deadline_probability;
+    dot(ctx, [x(s.checkpoint_min), y(value)], i === issued ? 8 : 6, value >= threshold ? COLORS.yes : COLORS.no);
     label(ctx, pct1(value), x(s.checkpoint_min), y(value) - 16, COLORS.ink, "center", "700 13px system-ui, sans-serif");
   });
   stroke(ctx, [[x(now), top], [x(now), bottom]], COLORS.taxiLine, 2);
@@ -441,7 +507,8 @@ function start() {
     draw();
   }
 
-  // Drive the recorded trip from pickup. The probability changes only when a forecast is issued.
+  // Drive the recorded trip from pickup. The probability changes only when a forecast is issued. The opt-in
+  // between-forecasts view (clockChance) is drawn on the timeline only and never changes membership.
   function drive() {
     if (timer !== null) { paused = true; stop(); draw(); return; }
     if (!paused || view !== "forecast" || observedOutcome) {
@@ -483,6 +550,7 @@ function start() {
     element("model-prefix").addEventListener("click", () => { model = MODELS.prefix; draw(); });
     element("model-trees").addEventListener("click", () => { model = MODELS.trees; draw(); });
     threshold.addEventListener("input", draw);
+    element("clock-view").addEventListener("change", () => { element("clock-note").hidden = !clockView(); draw(); });
     element("reset").addEventListener("click", () => {
       halt();
       threshold.value = String(fixture.minimum_probability * 100);
@@ -546,7 +614,8 @@ function start() {
     if (view === "forecast" || view === "cohort") {
       drawGps({fixes, seconds, frame: [...fixes, goal, ...later], goal, later, arrived: Boolean(observedOutcome)});
     }
-    if (view === "forecast") drawTimeline({states, issued: index, seconds, threshold: level(), deadlineMin});
+    if (view === "forecast") drawTimeline({states, issued: index, seconds, threshold: level(), deadlineMin,
+                                           clock: clockView(), extra: trip.exploratory_minutes});
     if (view === "cohort") {
       drawPromises("cohort", cohort.map((r) => ({checkpoint_min: r.checkpoint_min, selected: r.selected,
         promised: r.mean_promise, observed: r.observed_success})));
@@ -666,7 +735,7 @@ function start() {
     text("pipe-gps-value", s.observed_gps.length + " fixes");
     text("pipe-tokens-note", tokens.length + " rows × 6 numbers. Minute " + (tokens.length - 1) + ": " +
          last[3].toFixed(1) + " km/h, " + last[2].toFixed(2) + " km to go.");
-    text("pipe-atoms-note", "13 guesses of time left, median " + s.median_min.toFixed(1) + " min. Share before the deadline: " +
+    text("pipe-atoms-note", "13 weighted guesses of time left (middle seven 10% each), median " + s.median_min.toFixed(1) + " min. Share before the deadline: " +
          pct1(s.raw_deadline_probability) + " (raw).");
     text("pipe-calibration-note", "Raw " + pct1(s.raw_deadline_probability) + " → " + pct1(s.calibrated_deadline_probability) +
          ". Curve learned from training-city outcomes.");
@@ -735,8 +804,12 @@ function start() {
     text("gauge-label", "bar " + threshold.value + "%");
     if (s) {
       const probability = pct(s.calibrated_deadline_probability), next = states[index + 1];
+      const latest = clockView() ? forecastsUntil(states, trip.exploratory_minutes, index, seconds).at(-1) : null;
+      const live = latest && !observedOutcome && seconds > latest.s.checkpoint_min * 60 + 1e-9 ?
+        clockChance(latest.s, seconds, deadlineMin) : null;
       text("probability", probability);
-      text("issued-note", "issued at minute " + s.checkpoint_min + (next ? " · next at minute " + next.checkpoint_min : " · last forecast"));
+      text("issued-note", "issued at minute " + s.checkpoint_min + (next ? " · next at minute " + next.checkpoint_min : " · last forecast") +
+        (live ? " · between forecasts (exploratory, raw): " + pct1(live.raw) + ", " + live.left + " of 13 futures left" : ""));
       text("membership", selected ? "In the query" : "Out of the query");
       element("membership").className = "badge " + (selected ? "included" : "excluded");
       element("gauge-fill").setAttribute("style", "width:" + (100 * s.calibrated_deadline_probability).toFixed(2) + "%");

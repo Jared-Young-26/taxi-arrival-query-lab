@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 from .baseline import MODEL_VERSION, STEM
-from .contracts import ForecastIdentity, IssuedForecast, remaining_deadline_minutes
+from .contracts import ForecastIdentity, IssuedForecast, check_minute
 from .features import prefix_tokens
 from .probability import ArrivalDistribution
 
@@ -92,9 +92,12 @@ class FrozenPrefixPredictor:
             calibrated_probability=probability,
         )
 
-    def predict_atoms(self, checkpoint, sequences, valid, context, *, batch_size=256):
-        """Infer raw time atoms in positional order for one checkpoint."""
-        remaining_deadline_minutes(checkpoint)
+    def predict_atoms(self, checkpoint, sequences, valid, context, *, batch_size=256, exploratory=False):
+        """Infer raw time atoms in positional order for one checkpoint.
+
+        ``exploratory=True`` allows the other whole minutes of the nine-row grid for lab re-runs only.
+        """
+        check_minute(checkpoint, exploratory)
         count = len(context)
         if (batch_size <= 0 or not count or sequences.shape != (count, 9, 6)
                 or valid.shape != (count, 9) or valid.dtype != np.bool_

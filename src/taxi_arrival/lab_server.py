@@ -173,6 +173,11 @@ class Api:
         return {"available": True, **self.lab.whatif_summary(self.city(params), self.checkpoint(params, 8),
                                                              threshold=self.one(params, "threshold", float, 0.8))}
 
+    def route_minutes(self, params):
+        """Exploratory: how the in-between minute re-runs scored beside the checkpoints."""
+        rows = self.lab.minute_scores()
+        return {"available": bool(rows), "rows": rows}
+
     def route_replay(self, params):
         return self.lab.replay(self.one(params, "trip"))
 

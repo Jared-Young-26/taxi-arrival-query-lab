@@ -31,7 +31,7 @@ from .lab_inference import GROUPS, HEADS, SCHEMA as INFERENCE_SCHEMA
 from .store import ArrivalStore
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 # Exploratory weather-on/off retrains (two seeds each). Not part of the pinned release, so their hashes are
 # recorded rather than verified, and every view built on them is labelled exploratory.
 WEATHER_RUN_DIR = Path("outputs/transformer-weather-v2-final")
@@ -790,9 +790,29 @@ class LabDB:
                 "median_min": median, "interval_80_min": [low, high],
                 "raw_deadline_probability": raw, "calibrated_deadline_probability": p, "selected": p >= cutoff,
             })
-        return {"trip_id": trip_id, "city": city, "historical_split": split, "start_at_utc": start,
-                "deadline_at_utc": forecasts[0][4], "model_version": model,
-                "supplied_destination": {"lon": goal_lon, "lat": goal_lat}, "checkpoints": checkpoints}
+        minutes = [{"minute": minute, "calibrator_min": calibrator_min, "median_min": median, "raw_deadline_probability": raw,
+                    "calibrated_deadline_probability": p, "remaining_time_atoms_min": json.loads(atoms),
+                    "probability_masses": self._minute_masses()}
+                   for minute, calibrator_min, median, raw, p, atoms in self.connection.execute(
+                       "SELECT minute, calibrator_min, median_min, raw_probability, calibrated_probability, atoms "
+                       "FROM minute_runs WHERE jid=? ORDER BY minute", (jid,))] if model == MODEL_VERSION else []
+        output = {"trip_id": trip_id, "city": city, "historical_split": split, "start_at_utc": start,
+                  "deadline_at_utc": forecasts[0][4], "model_version": model,
+                  "supplied_destination": {"lon": goal_lon, "lat": goal_lat}, "checkpoints": checkpoints}
+        if minutes:
+            output["exploratory_minutes"] = minutes
+        return output
+
+    def _minute_masses(self):
+        if not hasattr(self, "_masses"):
+            self._masses = self.meta()["report"]["inference"]["minute_runs"]["masses"]
+        return self._masses
+
+    def minute_scores(self):
+        """Brier score and the 80% selection's promise against outcomes, at every minute from 3 to 8."""
+        cursor = self.connection.execute("SELECT * FROM minute_scores ORDER BY city, minute")
+        names = [column[0] for column in cursor.description]
+        return [dict(zip(names, row)) for row in cursor]
 
     def outcome(self, trip_id):
         jid = self._jid(trip_id)[0]

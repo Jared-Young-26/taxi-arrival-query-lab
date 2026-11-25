@@ -1,16 +1,16 @@
 """Past-only sequence features for the frozen prefix transformer."""
 import numpy as np
 
-from .contracts import remaining_deadline_minutes
+from .contracts import check_minute
 
 
-def prefix_tokens(elapsed_seconds, observed_xy_metres, destination_xy_metres, checkpoint_min):
+def prefix_tokens(elapsed_seconds, observed_xy_metres, destination_xy_metres, checkpoint_min, *, exploratory=False):
     """Return the frozen model's nine by six padded tokens and a validity mask.
 
     The destination is a separate supplied input. Every GPS point in the
     observed arrays must have arrived by this forecast checkpoint.
     """
-    remaining_deadline_minutes(checkpoint_min)
+    check_minute(checkpoint_min, exploratory)
     times = np.asarray(elapsed_seconds, dtype=float)
     xy = np.asarray(observed_xy_metres, dtype=float)
     destination = np.asarray(destination_xy_metres, dtype=float)

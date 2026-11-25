@@ -257,3 +257,19 @@ test("other taxis replay their own stored forecasts and reveal outcomes only on 
   assert.equal(get("query-trip").textContent, "Xi'an:95741");
   assert.equal(get("trip-1-badge").hidden, true);
 });
+
+test("the between-forecasts view is opt-in and never changes the issued number or membership", () => {
+  const app = cleanStart(), {get} = app;
+  assert.equal(get("clock-note").hidden, true);
+  get("play").fire("click");
+  app.driveUntilChange();
+  assert.doesNotMatch(get("issued-note").textContent, /between forecasts/);
+  get("clock-view").checked = true;
+  get("clock-view").fire("change");
+  // Drive on past minute 3 (after the checkpoint hold) without reaching minute 5.
+  for (let i = 0; i < 200 && app.timers.size && !/between/.test(get("issued-note").textContent); i++) app.timers.values().next().value();
+  assert.equal(get("clock-note").hidden, false);
+  expectCheckpoint(get, 3, "86.30%", "Included");
+  assert.match(get("issued-note").textContent, /between forecasts \(exploratory, raw\): \d+\.\d%, \d+ of 13 futures left/);
+  assert.match(get("gauge-fill").attributes.get("style"), /width:86\.30%/);
+});

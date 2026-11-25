@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from .contracts import CHECKPOINTS
+from .contracts import CHECKPOINTS, check_minute
 
 
 @dataclass(frozen=True)
@@ -56,10 +56,11 @@ def load_weather(root, city):
     return indexed.loc[:, list(WEATHER_FIELDS)]
 
 
-def portable_context(city, start_utc, elapsed_seconds, observed_xy, goal_xy, minute, weather):
+def portable_context(city, start_utc, elapsed_seconds, observed_xy, goal_xy, minute, weather, *, exploratory=False):
     """Build the pinned rolling three-minute context with explicit support errors."""
-    if minute not in CHECKPOINTS:
+    if not exploratory and minute not in CHECKPOINTS:
         raise ValueError("Unsupported checkpoint")
+    check_minute(minute, exploratory)
     if minute * 60 < elapsed_seconds[-1]:
         raise ValueError("Portable context received a future observation")
     if city == "Chengdu" and not 60 <= (int(start_utc.timestamp()) + minute * 60) % 3600 < 3540:
