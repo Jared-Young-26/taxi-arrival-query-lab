@@ -271,7 +271,8 @@ function drawPromises(id, rows) {
     if (row.selected < FEW_SELECTED) {
       label(ctx, "only " + trips(row.selected), centre, bottom + 31, COLORS.no, "center", "700 11px system-ui, sans-serif");
     } else {
-      label(ctx, row.selected.toLocaleString("en-US") + " kept", centre, bottom + 31, COLORS.muted, "center", "11px system-ui, sans-serif");
+      const approx = Number.isInteger(row.selected) ? "" : "≈";  // pooled runs average the kept count
+      label(ctx, approx + count(row.selected) + " kept", centre, bottom + 31, COLORS.muted, "center", "11px system-ui, sans-serif");
     }
   });
 }

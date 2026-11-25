@@ -18,9 +18,23 @@ What still needs a person before the final upload. Nothing here is closed until 
 | --- | --- | --- | --- |
 | Presentation slot and format | #15 | Date, time, length and whether a live demo is allowed | Canvas or announcement |
 | Classroom device check | #15 | Open the offline page on the actual projector or laptop | A note of device, browser and result |
-| Final build | #13 | Build from a clean `main`, run the checks in [REHEARSAL.md](REHEARSAL.md), then compile `reports/final/main.tex` and `slides.tex` with tectonic | PDFs built from the recorded commit |
+| Final build | #13 | Build from a clean `main` and run the checks in [REHEARSAL.md](REHEARSAL.md). Then compile `reports/final/main.tex` and `slides.tex`, either with tectonic or by uploading `python scripts/overleaf_bundle.py` output to Overleaf. Both sources compile cleanly with pdfLaTeX (TeX Live 2023) | PDFs built from the recorded commit |
+| Q&A and outsider test | #15 | Rehearse from [QA.md](QA.md). Run [OUTSIDER_TEST.md](OUTSIDER_TEST.md) with one non-CS listener | Their five answers, written down |
+| Fallback video | #15 | `node scripts/record_fallback.cjs outputs/query-lab-classroom.html outputs/fallback` on the final build, then copy it to a USB stick and OneDrive | `fallback.webm` plays on the classroom device |
 | Package | #13 | `python scripts/package_classroom.py --report … --slides … --notebook-html …` | ZIP with its SHA-256 recorded |
 | One uploader | #15 | One member uploads the ZIP | Upload receipt kept |
+
+## Freeze (Dec 3–4, after the final build passes)
+
+Run this only once the PDFs and ZIP are built from that commit, and with the group's OK:
+
+```bash
+git checkout main && git pull
+git tag -a v1.0-class -m "Version presented and submitted for CS 63018/73018"
+git push origin v1.0-class
+```
+
+Record the tag, the commit, the two page hashes (`sha256sum outputs/query-lab-classroom.html outputs/query-lab.html`) and the ZIP's SHA-256 under "Already done".
 
 ## Already done
 
