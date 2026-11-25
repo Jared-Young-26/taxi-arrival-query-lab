@@ -13,13 +13,14 @@ Two exploratory records are then stored next to the pinned forecasts:
   seen in that city's own issue hours, so nothing is extrapolated; "typical" scenarios set one
   context group to its source-training average. Each row is compared with the fresh observed run.
 """
+import json
 import time
 
 import numpy as np
 import pandas as pd
 
 from .city_data import CITIES, WEATHER_FIELDS, load_weather, portable_context
-from .contracts import CHECKPOINTS, DEADLINE_AFTER_START_MIN
+from .contracts import CHECKPOINTS, DEADLINE_AFTER_START_MIN, EXPLORATORY_MINUTES
 from .features import prefix_tokens
 
 
@@ -48,6 +49,17 @@ CREATE TABLE whatif(
     jid INTEGER NOT NULL, checkpoint_min INTEGER NOT NULL, scenario TEXT NOT NULL,
     median_min REAL NOT NULL, raw_probability REAL NOT NULL, calibrated_probability REAL NOT NULL,
     PRIMARY KEY(jid, checkpoint_min, scenario)) WITHOUT ROWID;
+-- Exploratory forecasts at the whole minutes between checkpoints. Never issued; no calibrator was fitted there,
+-- so calibrated_probability passes the raw chance through the previous checkpoint's calibrator (calibrator_min).
+CREATE TABLE minute_runs(
+    jid INTEGER NOT NULL, minute INTEGER NOT NULL, calibrator_min INTEGER NOT NULL, median_min REAL NOT NULL,
+    raw_probability REAL NOT NULL, calibrated_probability REAL NOT NULL, atoms TEXT NOT NULL,
+    PRIMARY KEY(jid, minute)) WITHOUT ROWID;
+-- How every minute's chance scored against the recorded outcome, checkpoints and exploratory minutes alike.
+CREATE TABLE minute_scores(
+    city TEXT NOT NULL, minute INTEGER NOT NULL, kind TEXT NOT NULL, states INTEGER NOT NULL,
+    brier REAL NOT NULL, brier_raw REAL NOT NULL, selected INTEGER NOT NULL, promised REAL, observed REAL,
+    PRIMARY KEY(city, minute)) WITHOUT ROWID;
 """
 
 
@@ -96,6 +108,92 @@ def normalised_tokens(predictor, sequences, valid):
     return tokens
 
 
+def _paired_tracks(connection):
+    journeys = pd.DataFrame(connection.execute(
+        "SELECT jid, city, start_utc, goal_x, goal_y FROM journeys WHERE paired=1 ORDER BY jid").fetchall(),
+        columns=["jid", "city", "start_utc", "goal_x", "goal_y"]).set_index("jid")
+    fixes = np.asarray(connection.execute(
+        "SELECT f.jid, f.elapsed_s, f.x, f.y FROM prefix_fixes f JOIN journeys j USING(jid) "
+        "WHERE j.paired=1 ORDER BY f.jid, f.seq").fetchall(), dtype=float)
+    starts_at = np.flatnonzero(np.r_[True, np.diff(fixes[:, 0]) != 0])
+    bounds = {int(fixes[lo, 0]): (lo, hi) for lo, hi in zip(starts_at, np.r_[starts_at[1:], len(fixes)])}
+    return journeys, fixes, bounds
+
+
+def fill_minute_runs(root, connection, predictor, *, log=print, batch_size=1024, threshold=0.8):
+    """Re-run the frozen model at the whole minutes between checkpoints, then score every minute against outcomes.
+
+    The minutes 4, 6 and 7 were never trained, validated or calibrated as forecast points. They are stored as
+    exploratory runs, and their scores sit beside the checkpoints' so a viewer can judge them.
+    """
+    from .contracts import THRESHOLD_TOLERANCE
+
+    journeys, fixes, bounds = _paired_tracks(connection)
+    masses = np.asarray(predictor.masses, dtype=float)
+    median_at = int(np.searchsorted(predictor.quantiles, .5))
+    report = {"minutes": [m for m in EXPLORATORY_MINUTES if m not in CHECKPOINTS], "runs": 0, "skipped": {},
+              "masses": masses.tolist()}
+    for city in CITIES:
+        weather = load_weather(root, city)
+        ids = journeys.index[journeys.city == city].to_numpy()
+        for minute in report["minutes"]:
+            calibrator_min = max(m for m in CHECKPOINTS if m < minute)
+            calibrator = predictor.calibrators[("Prefix transformer", predictor.seed, calibrator_min)][1]
+            kept, sequences, valid, contexts, skipped = [], [], [], [], 0
+            for jid in ids:
+                lo, hi = bounds[int(jid)]
+                rows = fixes[lo:hi]
+                rows = rows[rows[:, 1] <= minute * 60]
+                journey = journeys.loc[jid]
+                goal = np.array([journey.goal_x, journey.goal_y])
+                try:
+                    tokens, mask = prefix_tokens(rows[:, 1], rows[:, 2:], goal, minute, exploratory=True)
+                    context = portable_context(city, pd.Timestamp(journey.start_utc), rows[:, 1], rows[:, 2:], goal,
+                                               minute, weather, exploratory=True)
+                except ValueError:
+                    skipped += 1  # too little GPS support at this minute, or an ambiguous weather hour
+                    continue
+                kept.append(int(jid)); sequences.append(tokens); valid.append(mask); contexts.append(context)
+            report["skipped"][f"{city}:{minute}"] = skipped
+            if not kept:
+                continue
+            atoms = predictor.predict_atoms(minute, np.asarray(sequences), np.asarray(valid), pd.DataFrame(contexts),
+                                            batch_size=batch_size, exploratory=True)
+            raw = ((atoms <= DEADLINE_AFTER_START_MIN - minute) * masses).sum(axis=1)
+            calibrated = calibrator.predict(raw)
+            connection.executemany("INSERT INTO minute_runs VALUES(?,?,?,?,?,?,?)", [
+                (jid, minute, calibrator_min, float(row[median_at]), float(r), float(p),
+                 json.dumps([round(float(t), 5) for t in row]))
+                for jid, row, r, p in zip(kept, atoms, raw, calibrated, strict=True)])
+            report["runs"] += len(kept)
+            log(f"{city} minute {minute}: {len(kept)} exploratory runs, {skipped} skipped")
+    cutoff = threshold - THRESHOLD_TOLERANCE
+    scores = []
+    for city in CITIES:
+        for minute in EXPLORATORY_MINUTES:
+            if minute in CHECKPOINTS:
+                rows = connection.execute("""
+                    SELECT f.calibrated_probability, f.raw_probability, o.arrived_by_deadline FROM forecasts f
+                    JOIN journeys j USING(jid) JOIN outcomes o USING(jid) WHERE j.city=? AND f.checkpoint_min=?""",
+                    (city, minute)).fetchall()
+            else:
+                rows = connection.execute("""
+                    SELECT m.calibrated_probability, m.raw_probability, o.arrived_by_deadline FROM minute_runs m
+                    JOIN journeys j USING(jid) JOIN outcomes o USING(jid) WHERE j.city=? AND m.minute=?""",
+                    (city, minute)).fetchall()
+            if not rows:
+                continue
+            p, r, y = (np.asarray(column, dtype=float) for column in zip(*rows))
+            chosen = p >= cutoff
+            scores.append((city, minute, "checkpoint" if minute in CHECKPOINTS else "exploratory", len(p),
+                           float(((p - y) ** 2).mean()), float(((r - y) ** 2).mean()), int(chosen.sum()),
+                           float(p[chosen].mean()) if chosen.any() else None,
+                           float(y[chosen].mean()) if chosen.any() else None))
+    connection.executemany("INSERT INTO minute_scores VALUES(?,?,?,?,?,?,?,?,?)", scores)
+    report["scores"] = len(scores)
+    return report
+
+
 def fill_inference(root, connection, predictor, *, strict=True, log=print, batch_size=1024):
     """Reissue every stored state, store attention and what-if rows, and return a report."""
     import torch
@@ -105,14 +203,7 @@ def fill_inference(root, connection, predictor, *, strict=True, log=print, batch
     averages = pd.Series(predictor.normalization["context"].inverse_transform(np.zeros((1, len(features))))[0],
                          index=features)
     masses = np.asarray(predictor.masses, dtype=float)
-    journeys = pd.DataFrame(connection.execute(
-        "SELECT jid, city, start_utc, goal_x, goal_y FROM journeys WHERE paired=1 ORDER BY jid").fetchall(),
-        columns=["jid", "city", "start_utc", "goal_x", "goal_y"]).set_index("jid")
-    fixes = np.asarray(connection.execute(
-        "SELECT f.jid, f.elapsed_s, f.x, f.y FROM prefix_fixes f JOIN journeys j USING(jid) "
-        "WHERE j.paired=1 ORDER BY f.jid, f.seq").fetchall(), dtype=float)
-    starts_at = np.flatnonzero(np.r_[True, np.diff(fixes[:, 0]) != 0])
-    bounds = {int(fixes[lo, 0]): (lo, hi) for lo, hi in zip(starts_at, np.r_[starts_at[1:], len(fixes)])}
+    journeys, fixes, bounds = _paired_tracks(connection)
     report = {"states": 0, "max_atom_difference_min": 0.0, "calibrated_mismatches": 0,
               "max_calibrated_difference": 0.0, "scenarios": {}, "torch": torch.__version__}
     for city in CITIES:
@@ -203,6 +294,7 @@ def fill_inference(root, connection, predictor, *, strict=True, log=print, batch
             connection.executemany(f"INSERT INTO attention VALUES({','.join('?' * (3 + HEADS))})", attention_rows)
             report["states"] += len(jids)
             log(f"{city} minute {minute}: {len(jids)} states reissued, max atom difference {difference:.1e} min")
+    report["minute_runs"] = fill_minute_runs(root, connection, predictor, log=log, batch_size=batch_size)
     report["seconds"] = round(time.perf_counter() - started, 1)
     report["deadline_after_start_min"] = DEADLINE_AFTER_START_MIN
     return report

@@ -169,7 +169,22 @@ function clockChance(s, seconds, deadlineMin, knots) {
   return {raw, calibrated: knots ? interpolate(raw, knots[0], knots[1]) : raw, left};
 }
 
-function drawTimeline({states, issued, seconds, threshold, deadlineMin, calibration}) {
+// The forecasts known by a given time: issued checkpoints up to the current one, plus exploratory minute re-runs
+// (lab only) that fall after that checkpoint and at or before the current time.
+function forecastsUntil(states, extra, issued, seconds, calibration) {
+  if (issued < 0) return [];
+  const items = states.slice(0, issued + 1).map((s, index) => ({s, index, exploratory: false,
+                                                                knots: calibration[String(s.checkpoint_min)]}));
+  for (const run of extra || []) {
+    if (run.minute * 60 > seconds + 1e-9 || run.minute < states[0].checkpoint_min) continue;
+    if (issued + 1 < states.length && run.minute >= states[issued + 1].checkpoint_min) continue;
+    items.push({exploratory: true, knots: calibration[String(run.calibrator_min)],
+                s: {...run, checkpoint_min: run.minute}});
+  }
+  return items.sort((a, b) => a.s.checkpoint_min - b.s.checkpoint_min);
+}
+
+function drawTimeline({states, issued, seconds, threshold, deadlineMin, calibration, extra}) {
   const {ctx, width, height} = canvasArea("timeline");
   const left = 40, right = width - 16, top = 18, bottom = height - 26;
   const x = (minute) => left + (right - left) * minute / deadlineMin;
@@ -190,26 +205,37 @@ function drawTimeline({states, issued, seconds, threshold, deadlineMin, calibrat
           minute === deadlineMin ? "right" : "center");
   }
   const now = Math.min(seconds / 60, deadlineMin);
-  states.slice(0, issued + 1).forEach((s, i) => {
-    const until = i < issued ? states[i + 1].checkpoint_min : Math.max(now, s.checkpoint_min);
-    const value = s.calibrated_deadline_probability, pass = value >= threshold, knots = calibration[String(s.checkpoint_min)];
+  // Checkpoint forecasts, plus any exploratory whole-minute re-runs the lab stored between them.
+  const shown = forecastsUntil(states, extra, issued, seconds, calibration);
+  shown.forEach((item, i) => {
+    const s = item.s, minute = s.checkpoint_min;
+    const until = i + 1 < shown.length ? shown[i + 1].s.checkpoint_min : Math.max(now, minute);
+    const value = s.calibrated_deadline_probability;
     if (i) {
-      const before = clockChance(states[i - 1], s.checkpoint_min * 60, deadlineMin, calibration[String(states[i - 1].checkpoint_min)]);
-      const from = before ? before.calibrated : states[i - 1].calibrated_deadline_probability;
-      stroke(ctx, [[x(s.checkpoint_min), y(from)], [x(s.checkpoint_min), y(value)]], COLORS.ink, 1.5, [2, 3]);
+      const before = clockChance(shown[i - 1].s, minute * 60, deadlineMin, shown[i - 1].knots);
+      const from = before ? before.calibrated : shown[i - 1].s.calibrated_deadline_probability;
+      stroke(ctx, [[x(minute), y(from)], [x(minute), y(value)]], COLORS.ink, 1.5, [2, 3]);
     }
     // The clock update: one point every 5 trip-seconds from this forecast to the next one (or to now).
     let previous = null;
-    for (let t = s.checkpoint_min * 60; t < until * 60 + 5; t += 5) {
-      const at = Math.min(t, until * 60), live = clockChance(s, at, deadlineMin, knots);
+    for (let t = minute * 60; t < until * 60 + 5; t += 5) {
+      const at = Math.min(t, until * 60), live = clockChance(s, at, deadlineMin, item.knots);
       if (!live) break;
       const point = [x(at / 60), y(live.calibrated)];
       if (previous) stroke(ctx, [previous, point], live.calibrated >= threshold ? COLORS.yes : COLORS.no, 3);
       previous = point;
     }
-    dot(ctx, [x(s.checkpoint_min), y(value)], i === issued ? 8 : 6, pass ? COLORS.yes : COLORS.no);
-    label(ctx, pct1(value), x(s.checkpoint_min), y(value) - 16, COLORS.ink, "center", "700 13px system-ui, sans-serif");
   });
+  for (const item of shown) {
+    const s = item.s, value = s.calibrated_deadline_probability, color = value >= threshold ? COLORS.yes : COLORS.no;
+    if (item.exploratory) {  // hollow: a re-run of the frozen model at a minute it was never calibrated for
+      ctx.save(); ctx.fillStyle = "#fffdf8"; ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x(s.checkpoint_min), y(value), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); ctx.restore();
+      continue;
+    }
+    dot(ctx, [x(s.checkpoint_min), y(value)], item.index === issued ? 8 : 6, color);
+    label(ctx, pct1(value), x(s.checkpoint_min), y(value) - 16, COLORS.ink, "center", "700 13px system-ui, sans-serif");
+  }
   stroke(ctx, [[x(now), top], [x(now), bottom]], COLORS.taxiLine, 2);
   dot(ctx, [x(now), bottom], 5, COLORS.taxiLine);
 }
@@ -586,7 +612,8 @@ function start() {
     if (view === "forecast" || view === "cohort") {
       drawGps({fixes, seconds, frame: [...fixes, goal, ...later], goal, later, arrived: Boolean(observedOutcome)});
     }
-    if (view === "forecast") drawTimeline({states, issued: index, seconds, threshold: level(), deadlineMin, calibration});
+    if (view === "forecast") drawTimeline({states, issued: index, seconds, threshold: level(), deadlineMin, calibration,
+                                           extra: trip.exploratory_minutes});
     if (view === "cohort") {
       drawPromises("cohort", cohort.map((r) => ({checkpoint_min: r.checkpoint_min, selected: r.selected,
         promised: r.mean_promise, observed: r.observed_success})));
@@ -775,12 +802,14 @@ function start() {
     text("gauge-label", "bar " + threshold.value + "%");
     if (s) {
       const probability = pct(s.calibrated_deadline_probability), next = states[index + 1];
-      const live = observedOutcome ? null : clockChance(s, seconds, deadlineMin, calibration[String(s.checkpoint_min)]);
-      const moved = live && seconds > s.checkpoint_min * 60;
+      const latest = forecastsUntil(states, trip.exploratory_minutes, index, seconds, calibration).at(-1);
+      const live = observedOutcome ? null : clockChance(latest.s, seconds, deadlineMin, latest.knots);
+      const moved = live && (latest.exploratory || seconds > s.checkpoint_min * 60);
+      const source = latest.exploratory ? "minute-" + latest.s.checkpoint_min + " re-run (exploratory)" :
+        "minute-" + s.checkpoint_min + " forecast " + pct1(s.calibrated_deadline_probability);
       text("probability", live ? pct(live.calibrated) : probability);
       text("issued-note", moved ?
-        "minute-" + s.checkpoint_min + " forecast " + pct1(s.calibrated_deadline_probability) + ", updated by the clock · " +
-        live.left + " of 13 futures still possible" :
+        source + (seconds > latest.s.checkpoint_min * 60 ? ", updated by the clock · " + live.left + " of 13 futures still possible" : "") :
         "issued at minute " + s.checkpoint_min + (next ? " · next at minute " + next.checkpoint_min : " · last forecast"));
       text("membership", selected ? "In the query" : "Out of the query");
       element("membership").className = "badge " + (selected ? "included" : "excluded");

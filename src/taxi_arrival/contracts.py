@@ -14,6 +14,19 @@ DEFAULT_MINIMUM_PROBABILITY = 0.8
 THRESHOLD_TOLERANCE = 1e-12
 
 
+# Exploratory re-runs of the frozen model may use any whole minute the nine-row prefix grid can hold. They are
+# never issued forecasts: no calibrator was fitted there and the baseline only reports CHECKPOINTS.
+EXPLORATORY_MINUTES = (3, 4, 5, 6, 7, 8)
+
+
+def check_minute(minute: int, exploratory: bool = False) -> None:
+    if exploratory:
+        if minute not in EXPLORATORY_MINUTES:
+            raise ValueError(f"Expected an exploratory minute in {EXPLORATORY_MINUTES}")
+        return
+    remaining_deadline_minutes(minute)
+
+
 def remaining_deadline_minutes(checkpoint_min: int) -> int:
     if checkpoint_min not in CHECKPOINTS:
         raise ValueError(f"Expected a baseline checkpoint in {CHECKPOINTS}")
