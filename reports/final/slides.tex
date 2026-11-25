@@ -25,6 +25,23 @@
 {\Large Jared Young, Jaya Prakash, Brandon Sainiak\par}
 {\large Kent State University \quad Fall 2026}
 
+\slide{The question}
+\lead{When a database says a taxi is at least 80\% likely to arrive within 13 minutes of pickup, can you believe it?}
+\vspace{.3in}
+\begin{minipage}[t]{.31\linewidth}
+\labeltext{One taxi}\\
+How GPS becomes a probability, and how an exact threshold query turns it into in or out.
+\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}
+\labeltext{All taxis}\\
+When the database promises about 92\%, how many of the kept taxis actually arrive on time?
+\end{minipage}\hfill
+\begin{minipage}[t]{.31\linewidth}
+\labeltext{Why}\\
+Which city the model learned from, how long we watched, and how fresh the stored answer is.
+\end{minipage}
+\takeaway{The query is exact. Whether the probability is honest has to be measured separately.}
+
 \slide{From a GPS prefix to an uncertain record}
 \begin{minipage}{.45\linewidth}
 \lead{Four sources, four historical calendars}
@@ -51,7 +68,7 @@ The model receives GPS through minute 3, 5, or 8, a supplied endpoint, and own-h
 \]
 \begin{minipage}{.45\linewidth}
 \labeltext{Finite distribution}\\
-Thirteen ordered remaining-time quantile atoms. The spacing between adjacent quantile midpoints defines weights with total mass one.
+Thirteen ordered remaining-time quantile atoms. The spacing between adjacent quantile midpoints defines weights with total mass one: 3.5, 4 and 7.5\% in each tail and 10\% for each of the middle seven.
 \end{minipage}\hfill
 \begin{minipage}{.50\linewidth}
 \labeltext{Two query modes}\\
@@ -64,7 +81,7 @@ Raw CDF for a user-supplied deadline. Checkpoint-specific isotonic calibration f
 \vspace{.18in}
 {\Large
 \begin{tabular}{@{}lrrrr@{}}
-\toprule Checkpoint & Budget & Raw mass & Calibrated & At 80\% \\\midrule
+\toprule Checkpoint & Budget & Raw mass & Adjusted & At 80\% \\\midrule
 3 min & 10 min & 85.00\% & 86.30\% & In\\
 5 min & 8 min & 55.00\% & 64.90\% & Out\\
 8 min & 5 min & 92.50\% & 92.19\% & In\\
@@ -72,8 +89,25 @@ Raw CDF for a user-supplied deadline. Checkpoint-specific isotonic calibration f
 \end{tabular}}
 
 \vspace{.18in}
-\lead{Reveal the recorded arrival at 8 min 7 s. Switch cities and inspect the ranked cohort query.}
-\takeaway{Try the raw deadline and watch the contributing atoms change.}
+\lead{At minute 5 the taxi was stuck and dropped out. Reveal the recorded arrival at 8 min 7 s.}
+\vspace{.1in}
+The adjusted value applies an isotonic map fitted on other cities' calibration journeys for the fixed 13-minute event.
+\takeaway{The answer changed because the data changed. One trip cannot show whether 92\% was honest.}
+
+\slide{Did the promises come true?}
+\lead{Xi'an, the city the model never saw. Taxis kept by the 80\% query.}
+\vspace{.16in}
+{\Large
+\begin{tabular}{@{}lrrrr@{}}
+\toprule Checkpoint & Kept & Promised & Arrived on time & Gap\\\midrule
+3 min & 5,641 & 91.99\% & 58.96\% & 33 pts\\
+5 min & 3,943 & 92.04\% & 73.17\% & 19 pts\\
+8 min & 3,198 & 92.51\% & 89.74\% & 3 pts\\\bottomrule
+\end{tabular}}
+
+\vspace{.18in}
+Only trips still driving at minute 8 are scored. Even if all 1,793 excluded Xi'an test trips had been kept at minute 3 and arrived on time, the minute-3 gap would still exceed 20 points. Later gaps are smaller partly because less time remains to go wrong.
+\takeaway{Exact arithmetic on overconfident inputs gives an exact, overconfident answer.}
 
 \slide{From marginal probabilities to possible worlds}
 \lead{How many of two journeys arrive on time when $p_1=0.8$ and $p_2=0.7$?}
@@ -89,9 +123,55 @@ Independent worlds & .06 & .38 & .56\\
 \end{tabular}}
 
 \vspace{.18in}
-With only the marginals, $P(\text{both})$ can range from 0.50 to 0.70. Shared traffic can make independence unrealistic. Expectation still follows from the marginals.
-\takeaway{Query Lab shows the count distribution and the dependence-free bounds.}
+With only the marginals, $P(\text{both})$ can range from 0.50 to 0.70. Expectation still follows from the marginals.
 
+\labeltext{On real data.} The 3,198 Xi'an taxis kept at minute 8 imply $\mathbb E[K]\approx2{,}958$. About 2,870 arrived. Under independence the standard deviation is at most about 15, so the shortfall is about 5.9 standard deviations.
+\takeaway{Overconfidence, shared traffic, or both. Bad luck alone does not explain it.}
+
+\slide{Is it just Xi'an?}
+\lead{Retrain on three cities, test on the fourth. Minute-3 promise gap at the 80\% bar.}
+\vspace{.16in}
+{\Large
+\begin{tabular}{@{}lr@{}}
+\toprule Held-out city & Gap (promised $-$ observed)\\\midrule
+San Francisco & 4 pts\\
+Porto & 15 pts\\
+Xi'an & 31 pts\\
+Chengdu & too few selected to judge\\\bottomrule
+\end{tabular}}
+
+\vspace{.18in}
+Exploratory leave-one-city-out runs of the prefix transformer, three seeds pooled by selected count. These retrained models differ from the frozen classroom model.
+\takeaway{Which city you test on matters more than which model you pick.}
+
+\slide{Versioned storage saves work on fresh answers}
+\lead{19,730 Xi'an journeys, 184,245 eligible journey-ticks.}
+\vspace{.16in}
+{\Large
+\begin{tabular}{@{}lrr@{}}
+\toprule Refresh policy & Forecast writes & Disagreement with fresh\\\midrule
+Bulk each minute & 184,245 & 0.00\%\\
+Incremental each minute & 58,722 & 0.00\%\\
+Incremental every two minutes & 58,216 & 3.06\%\\
+Incremental every five minutes & 36,876 & 9.96\%\\\bottomrule
+\end{tabular}}
+
+\vspace{.15in}
+Direct atom sums and cached values agree for identical active versions.
+\takeaway{Fresh incremental updates cut writes by 68.1\% in this replay.}
+
+\slide{What this investigation establishes}
+\lead{The query is exact for the stored distribution.}
+\lead{The probability is not automatically honest: in a new city early promises were far too high.}
+\lead{Later forecasts are closer to honest. Weather barely moved them.}
+\lead{Stored answers go stale: a 5-minute refresh changed about 1 decision in 10.}
+
+\vspace{.25in}
+All evidence is on historical periods we had already inspected, so it is exploratory. Next: recalibrate on early Xi'an days and test on later ones, then a predeclared test on unseen dates.
+\takeaway{Open the classroom page to trace every inclusion back to its forecast.}
+
+\slide{Backup}
+\lead{Detail for questions: minute-8 outcome audit, local adjustment, follow-up experiments.}
 \slide{The selected probabilities need an outcome audit}
 \begin{minipage}{.43\linewidth}
 \lead{Xi'an at minute 8}
@@ -131,28 +211,5 @@ The shifted model passed three of five predeclared quality criteria. Separately,
 The long-trip interval grew 9.1\% on average. The Xi'an curve covers elapsed deadlines from 10 to 40 minutes and uses historical labels for calibration.
 \takeaway{The research curve is opt-in. Present the fixed 13-minute replay first.}
 
-\slide{Versioned storage saves work on fresh answers}
-\lead{19,730 Xi'an journeys, 184,245 eligible journey-ticks.}
-\vspace{.16in}
-{\Large
-\begin{tabular}{@{}lrr@{}}
-\toprule Refresh policy & Forecast writes & Disagreement with fresh\\\midrule
-Bulk each minute & 184,245 & 0.00\%\\
-Incremental each minute & 58,722 & 0.00\%\\
-Incremental every two minutes & 58,216 & 3.06\%\\
-Incremental every five minutes & 36,876 & 9.96\%\\\bottomrule
-\end{tabular}}
 
-\vspace{.15in}
-Direct atom sums and cached values agree for identical active versions.
-\takeaway{Fresh incremental updates cut writes by 68.1\% in this replay.}
-
-\slide{What this investigation establishes}
-\lead{Observed movement changes the distribution and the query selection.}
-\lead{Exact database answers still depend on forecast reliability and freshness.}
-\lead{A local improvement needs both coverage and sharpness checks.}
-
-\vspace{.25in}
-The current evidence is exploratory. Fresh periods, larger underrepresented groups, and dependence-aware joint probabilities are the next research questions.
-\takeaway{Open Query Lab to trace every inclusion back to its forecast.}
 \end{document}
