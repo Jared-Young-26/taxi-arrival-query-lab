@@ -5,8 +5,9 @@
 
 The page is the classroom replay with its trips, calibrators and results read from ``outputs/lab.db``,
 plus a lab panel that searches every stored journey, reruns the cohort query for each city and
-checkpoint, and exports rows as CSV or JSON. Replay endpoints read only the forecast tables;
-``/api/outcome`` is the one route that returns what happened.
+checkpoint, and exports rows as CSV or JSON. Replay endpoints read only the forecast tables. What
+happened comes only from ``/api/outcome`` and the scoring routes (``reliability``, ``sweep``,
+``arrivals?actual=1`` and ``export.csv?outcomes=1``).
 """
 import argparse
 import csv
@@ -147,6 +148,10 @@ class Api:
             raise ValueError("actual must be 0 or 1")
         return self.lab.arrivals(self.city(params), self.checkpoint(params, 8),
                                  self.one(params, "threshold", float, 0.8), actual=bool(actual))
+
+    def route_sweep(self, params):
+        """Scoring: kept count, mean promise and on-time rate at each bar from 50% to 95%."""
+        return self.lab.sweep(self.city(params), self.checkpoint(params, 8))
 
     def route_weather(self, params):
         if not self.lab.weather_available():

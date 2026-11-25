@@ -214,6 +214,34 @@ class LabDatabaseTests(unittest.TestCase):
         self.assertLessEqual(shift["mean_shift"], 0.03 + 1e-12)
         self.assertGreaterEqual(self.report["weather_runs"], 36 * 4)
 
+    def test_threshold_sweep_matches_query_and_outcomes(self):
+        for city in CITIES:
+            for minute in CHECKPOINTS:
+                sweep = self.lab.sweep(city, minute, thresholds=[0.0, 0.3, 0.5, 0.8, 0.95, 1.0])
+                block = self.issued[(self.issued.city == city) & (self.issued.elapsed_min == minute)]
+                self.assertEqual(sweep["eligible"], len(block))
+                counts = [row["selected"] for row in sweep["rows"]]
+                self.assertEqual(counts, sorted(counts, reverse=True))
+                for row in sweep["rows"]:
+                    ids = self.lab.select_ids(city, minute, row["threshold"])
+                    self.assertEqual(row["selected"], len(ids))
+                    self.assertEqual(row["selected"], self.lab.query(city, minute, row["threshold"])["total"])
+                    if not ids:
+                        self.assertIsNone(row["promised"]); self.assertIsNone(row["gap"])
+                        continue
+                    kept = block[block.trip_id.isin(ids)]
+                    arrived = [self.lab.outcome(trip)["arrived_by_deadline"] for trip in ids]
+                    self.assertEqual(row["scored"], len(ids))
+                    self.assertAlmostEqual(row["promised"], kept.prob.mean(), places=10)
+                    self.assertAlmostEqual(row["observed"], sum(arrived) / len(arrived), places=10)
+                    self.assertAlmostEqual(row["gap"], row["promised"] - row["observed"], places=12)
+        default = self.lab.sweep("Porto", 8)
+        self.assertEqual([row["threshold"] for row in default["rows"]],
+                         [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95])
+        self.assertEqual(default["default_threshold"], 0.8)
+        with self.assertRaisesRegex(ValueError, "Thresholds"):
+            self.lab.sweep("Porto", 8, thresholds=[1.5])
+
     def test_refuses_to_build_from_changed_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

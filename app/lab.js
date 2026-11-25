@@ -730,6 +730,65 @@
     }).catch((error) => say("rel-takeaway", error.message));
   }
 
+  // Does a higher bar help? The same query at bars from 50% to 95%: promised against arrived. --------
+  function sweepChart() {
+    api("/api/sweep", {city: honestCity, checkpoint: String(honestMinute)}).then((r) => {
+      const [ctx, width, height] = canvas("sw-chart");
+      const shown = r.rows.filter((row) => row.scored > 0);
+      if (!shown.length) { say("sw-takeaway", "No taxi passes any bar here."); return; }
+      const left = 50, right = width - 14, top = 10, bottom = height - 40;
+      const lo = r.rows[0].threshold, hi = r.rows.at(-1).threshold;
+      const floor = Math.max(0, Math.floor(10 * Math.min(...shown.map((row) => Math.min(row.observed, row.promised)))) / 10 - 0.05);
+      const x = (t) => left + (t - lo) / (hi - lo) * (right - left), y = (p) => bottom - (p - floor) / (1 - floor) * (bottom - top);
+      ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.fillStyle = MUTED; ctx.textAlign = "right";
+      for (let g = Math.ceil(floor * 10) / 10; g <= 1.0001; g += 0.1) {
+        ctx.beginPath(); ctx.moveTo(left, y(g)); ctx.lineTo(right, y(g)); ctx.stroke(); ctx.fillText(pct0(g), left - 4, y(g));
+      }
+      const bar = lab.threshold();
+      if (bar >= lo - 1e-9 && bar <= hi + 1e-9) {
+        ctx.strokeStyle = TAXI; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x(bar), top); ctx.lineTo(x(bar), bottom); ctx.stroke(); ctx.setLineDash([]);
+      }
+      const solid = shown.filter((row) => row.scored >= FEW_SELECTED);
+      ctx.fillStyle = "rgba(180, 83, 9, 0.12)"; ctx.beginPath();
+      solid.forEach((row, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x(row.threshold), y(row.promised)));
+      solid.slice().reverse().forEach((row) => ctx.lineTo(x(row.threshold), y(row.observed)));
+      ctx.closePath(); if (solid.length > 1) ctx.fill();
+      for (const [key, color] of [["promised", PREFIX], ["observed", NO]]) {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        solid.forEach((row, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x(row.threshold), y(row[key])));
+        ctx.stroke();
+        for (const row of shown) {
+          ctx.beginPath(); ctx.arc(x(row.threshold), y(row[key]), 3.5, 0, 2 * Math.PI);
+          if (row.scored >= FEW_SELECTED) { ctx.fillStyle = color; ctx.fill(); }
+          else { ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke(); }
+        }
+      }
+      ctx.textAlign = "center"; ctx.fillStyle = MUTED;
+      r.rows.forEach((row, i) => {
+        if (i % 2 && width < 420) return;
+        ctx.fillText(pct0(row.threshold), x(row.threshold), bottom + 12);
+        ctx.fillText(num(row.selected), x(row.threshold), bottom + 26);
+      });
+      ctx.textAlign = "left"; ctx.fillText("kept", 2, bottom + 26); ctx.fillText("bar", 2, bottom + 12);
+      const at = r.rows.find((row) => Math.abs(row.threshold - bar) < 1e-9) ||
+        r.rows.find((row) => Math.abs(row.threshold - r.default_threshold) < 1e-9);
+      const top_ = solid.at(-1);
+      const pts = (row) => Math.round(100 * row.gap);
+      if (!at || at.scored < FEW_SELECTED) { say("sw-takeaway", "Too few trips pass the bar here to judge."); return; }
+      let text = "At " + pct0(at.threshold) + ": " + num(at.selected) + " kept, promised " + pct1(at.promised) +
+        ", " + pct1(at.observed) + " arrived (" + pts(at) + " pts over).";
+      if (top_ && top_ !== at) {
+        text += " At " + pct0(top_.threshold) + ": " + num(top_.selected) + " kept, " + pts(top_) + " pts over." +
+          (pts(top_) <= 0 ? " A higher bar keeps fewer taxis and closes the gap." :
+           pts(top_) < pts(at) ? " A higher bar keeps fewer taxis and shrinks the gap, but does not close it." :
+           " A higher bar keeps fewer taxis without shrinking the gap.");
+      }
+      if (r.eligible < 200) text = "Only " + num(r.eligible) + " trips in this city, too few to judge. " + text;
+      say("sw-takeaway", text);
+    }).catch((error) => say("sw-takeaway", error.message));
+  }
+
   let weatherMetrics = null;
   function weatherShift() {
     api("/api/weather", {city: honestCity, checkpoint: String(honestMinute), threshold: String(lab.threshold())}).then((r) => {
@@ -771,7 +830,7 @@
   function honest() {
     pressed("honest-cities", (b) => b.dataset.city === honestCity);
     pressed("honest-minutes", (b) => Number(b.dataset.minute) === honestMinute);
-    arrivalsChart(); reliabilityChart(); weatherShift(); whatifCard();
+    arrivalsChart(); reliabilityChart(); sweepChart(); weatherShift(); whatifCard();
   }
   for (const button of $("honest-cities").querySelectorAll("button")) {
     button.addEventListener("click", () => { honestCity = button.dataset.city; revealCount = false; honest(); });
@@ -780,7 +839,7 @@
     button.addEventListener("click", () => { honestMinute = Number(button.dataset.minute); revealCount = false; honest(); });
   }
   $("arr-reveal").addEventListener("click", () => { revealCount = !revealCount; arrivalsChart(); });
-  $("threshold").addEventListener("input", () => { window.clearTimeout(honest.timer); honest.timer = window.setTimeout(() => { arrivalsChart(); weatherShift(); whatifCard(); }, 200); });
+  $("threshold").addEventListener("input", () => { window.clearTimeout(honest.timer); honest.timer = window.setTimeout(() => { arrivalsChart(); sweepChart(); weatherShift(); whatifCard(); }, 200); });
   api("/api/results", {source: "experiments/results/eta-reliability-v2/weather_metrics.csv"})
     .then((rows) => { weatherMetrics = rows; weatherShift(); }).catch(() => {});
 

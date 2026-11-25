@@ -88,6 +88,9 @@ body[data-backend=lab] .lede { display: none; }
 .futures-chart { display: block; width: 100%; height: 170px; }
 .tw-chart { display: block; width: 100%; height: 120px; }
 .arr-chart, .ws-chart { display: block; width: 100%; height: 170px; }
+.sw-chart { display: block; width: 100%; height: 210px; }
+.legend .sw-promised { --swatch: #14746d; }
+.legend .sw-arrived { --swatch: #b45309; }
 .rel-chart { display: block; width: 100%; height: 230px; }
 .legend .f-yes { --swatch: #0f5f59; } .legend .f-no { --swatch: #b45309; } .legend .f-actual { --swatch: #f2b705; }
 .legend .w-on { --swatch: #14746d; } .legend .w-off { --swatch: #b45309; } .legend .w-frozen { --swatch: #13202a; }

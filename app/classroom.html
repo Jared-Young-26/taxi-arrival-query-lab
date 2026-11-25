@@ -61,6 +61,7 @@
             <div><dt>To drop-off</dt><dd id="distance"></dd></div>
             <div><dt>Until deadline</dt><dd id="remaining"></dd></div>
           </dl>
+          <p class="read-it"><strong>Read it like this:</strong> the blue line is where the taxi has been. The model only gets the black dots, one per minute, and never sees the road ahead.</p>
         </section>
 
         <section class="card pane" id="forecast-view" aria-labelledby="forecast-title">
@@ -72,6 +73,7 @@
           <label class="subtle clock-toggle" for="clock-view"><input type="checkbox" id="clock-view"> Show between forecasts (exploratory)</label>
           <p class="subtle clock-note" id="clock-note" hidden>Solid dots are the issued forecasts and decide the query. The thin dashed line is the last forecast's 13 futures re-weighted as the taxi keeps driving without arriving, shown as a raw chance: no calibrator was fitted for it. Hollow dots (lab only) re-run the model at minutes it was never trained or calibrated for.</p>
           <p id="outcome" class="outcome" role="status" hidden></p>
+          <p class="read-it"><strong>Read it like this:</strong> each dot is a new forecast. Above the dashed line the database keeps the taxi; below it, the taxi is dropped. The line stays flat between dots because nothing new is forecast there.</p>
         </section>
 
         <section class="card pane" id="cohort-view" aria-labelledby="cohort-title" hidden>
@@ -79,17 +81,18 @@
           <p class="subtle" id="cohort-caption"></p>
           <canvas id="cohort" class="cohort" role="img" aria-label="Promised versus observed on-time rate for selected Xi'an trips"></canvas>
           <div class="legend"><span class="promised">Promised (average probability)</span><span class="actual">Actually arrived on time</span></div>
+          <p class="read-it"><strong>Read it like this:</strong> if the database says 92%, about 92 of every 100 kept taxis should make it. The grey and green bars should match. When green is shorter, the promise was too high.</p>
         </section>
 
         <section class="card pane wide" id="transfer-view" aria-labelledby="transfer-title" hidden>
-          <div class="pane-head"><h2 id="transfer-title">Swap the held-out city</h2>
+          <div class="pane-head"><h2 id="transfer-title">Swap the held-out city <span class="subtle">· retrained models, not the classroom model</span></h2>
             <div class="toggle" role="group" aria-label="Model"><button type="button" id="model-prefix" aria-pressed="true">Transformer</button><button type="button" id="model-trees" aria-pressed="false">Simple trees</button></div>
           </div>
           <div class="city-picker" role="group" aria-label="Held-out city">
             <button type="button" id="city-0" data-city="Porto" aria-pressed="false">Porto</button>
-            <button type="button" id="city-1" data-city="San Francisco" aria-pressed="false">San Francisco</button>
+            <button type="button" id="city-1" data-city="San Francisco" aria-pressed="true">San Francisco</button>
             <button type="button" id="city-2" data-city="Chengdu" aria-pressed="false">Chengdu</button>
-            <button type="button" id="city-3" data-city="Xi'an" aria-pressed="true">Xi’an</button>
+            <button type="button" id="city-3" data-city="Xi'an" aria-pressed="false">Xi’an</button>
           </div>
           <div class="transfer">
             <div class="flow" aria-label="Which cities trained the model and which one tested it">
@@ -110,6 +113,7 @@
             </div>
           </div>
           <p class="subtle scope" id="transfer-scope"></p>
+          <p class="read-it"><strong>Read it like this:</strong> teach a model three cities, then test it on the fourth it has never seen. A big gap between the bars means the model's confidence did not carry over to the new city.</p>
         </section>
 
         <section class="card pane wide takeaway" id="takeaway-view" aria-labelledby="takeaway-title" hidden>
@@ -117,7 +121,7 @@
           <ol class="points">
             <li><strong>The query is exact.</strong><span>Given the model’s distribution, the database returns exactly the taxis with P ≥ the threshold.</span></li>
             <li><strong>The probability is not automatically honest.</strong><span id="takeaway-gap"></span></li>
-            <li><strong>More GPS, better promises.</strong><span id="takeaway-trend"></span></li>
+            <li><strong>Later forecasts are closer to honest.</strong><span id="takeaway-trend"></span></li>
             <li><strong>A new city is the hard part.</strong><span id="takeaway-transfer"></span></li>
           </ol>
         </section>
@@ -134,12 +138,13 @@
           <li class="stage-card wide-card" id="pipe-atoms"><p class="stage-name"><small>C</small>Transformer: time left</p>
             <canvas id="atoms" class="atoms" role="img" aria-label="Thirteen weighted guesses of remaining time against the deadline: the middle seven count 10% each, the outer ones less"></canvas>
             <p class="stage-note" id="pipe-atoms-note"></p></li>
-          <li class="stage-card wide-card" id="pipe-calibration"><p class="stage-name"><small>D</small>Calibration</p>
+          <li class="stage-card wide-card" id="pipe-calibration"><p class="stage-name"><small>D</small>Adjustment</p>
             <canvas id="calibration" class="calibration" role="img" aria-label="Isotonic calibration curve mapping raw to calibrated probability"></canvas>
             <p class="stage-note" id="pipe-calibration-note"></p></li>
           <li class="stage-card" id="pipe-query"><p class="stage-name"><small>E</small>Query</p>
             <p class="stage-value" id="pipe-query-value"></p><p class="stage-note" id="pipe-query-note"></p></li>
         </ol>
+        <p class="read-it"><strong>Read it like this:</strong> GPS becomes a table, the model makes 13 weighted guesses of the minutes left, we add up the weight before the deadline, adjust it with other cities' history, and compare it with the bar.</p>
       </section>
 
       <section class="card query" aria-labelledby="query-title">
@@ -154,6 +159,7 @@
           <tbody id="fleet-rows"></tbody>
         </table></div>
         <p class="subtle" id="fleet-count"></p>
+        <p class="read-it"><strong>Read it like this:</strong> this is the actual database question. The arithmetic is exact for the stored forecast. Whether the forecast itself is honest is checked separately, in step 5.</p>
         <details>
           <summary>Show the math behind this number</summary>
           <div class="math">

@@ -600,6 +600,35 @@ class LabDB:
             result["actual"] = arrived
         return result
 
+    def sweep(self, city, checkpoint_min, thresholds=None, model=MODEL_VERSION):
+        """Scoring: for each bar, how many taxis pass, what they were promised on average and how many arrived.
+
+        Uses the same calibrated probability and tolerance as the threshold query, so the row at the
+        default bar matches what the query selects. Only selected forecasts with a recorded outcome are
+        scored; ``scored`` says how many that is.
+        """
+        _check_checkpoint(checkpoint_min)
+        if thresholds is None:
+            thresholds = [round(0.50 + 0.05 * i, 2) for i in range(10)]
+        if not thresholds or any(not 0 <= t <= 1 for t in thresholds):
+            raise ValueError("Thresholds must lie in [0, 1]")
+        data = np.array(self.connection.execute("""
+            SELECT f.calibrated_probability, o.arrived_by_deadline FROM forecasts f JOIN journeys j USING(jid)
+            LEFT JOIN outcomes o USING(jid) WHERE j.city=? AND f.model=? AND f.checkpoint_min=?""",
+            (city, model, checkpoint_min)).fetchall(), dtype=float).reshape(-1, 2)
+        probability, arrived = data[:, 0], data[:, 1]
+        rows = []
+        for threshold in sorted(thresholds):
+            keep = probability >= threshold - THRESHOLD_TOLERANCE
+            known = keep & ~np.isnan(arrived)
+            promised = float(probability[known].mean()) if known.any() else None
+            observed = float(arrived[known].mean()) if known.any() else None
+            rows.append({"threshold": float(threshold), "selected": int(keep.sum()), "scored": int(known.sum()),
+                         "promised": promised, "observed": observed,
+                         "gap": None if promised is None else promised - observed})
+        return {"city": city, "checkpoint_min": checkpoint_min, "eligible": int(len(probability)),
+                "default_threshold": DEFAULT_MINIMUM_PROBABILITY, "rows": rows}
+
     def weather_available(self):
         return self.connection.execute("SELECT EXISTS(SELECT 1 FROM weather_runs)").fetchone()[0] == 1
 

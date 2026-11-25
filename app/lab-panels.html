@@ -18,6 +18,13 @@
           <canvas id="rel-chart" class="rel-chart" role="img" aria-label="Stated probability against the observed on-time rate"></canvas>
           <p class="scope-note">Dots on the diagonal mean honest probabilities. Dot size shows how many trips fall in each bucket.</p>
         </section>
+        <section class="card lab-card sweep" aria-labelledby="sw-title">
+          <div class="pane-head"><h2 id="sw-title">Does a higher bar help?</h2></div>
+          <p class="takeaway" id="sw-takeaway"></p>
+          <canvas id="sw-chart" class="sw-chart" role="img" aria-label="Promised and actual on-time rate for the taxis kept at each bar from 50% to 95%"></canvas>
+          <div class="legend"><span class="sw-promised">Promised (average)</span><span class="sw-arrived">Arrived on time</span></div>
+          <p class="scope-note">Each point is the same query with a different bar. The gap between the lines is the over-promise. Fewer than 30 kept trips are drawn hollow.</p>
+        </section>
         <section class="card lab-card weather-shift" aria-labelledby="ws-title">
           <div class="pane-head"><h2 id="ws-title">Does weather move it?</h2><span class="scope-tag">exploratory</span></div>
           <p class="takeaway" id="ws-takeaway"></p>
