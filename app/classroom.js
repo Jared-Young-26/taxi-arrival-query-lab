@@ -270,6 +270,8 @@ function drawPromises(id, rows) {
     }
     if (row.selected < FEW_SELECTED) {
       label(ctx, "only " + trips(row.selected), centre, bottom + 31, COLORS.no, "center", "700 11px system-ui, sans-serif");
+    } else {
+      label(ctx, row.selected.toLocaleString("en-US") + " kept", centre, bottom + 31, COLORS.muted, "center", "11px system-ui, sans-serif");
     }
   });
 }
@@ -406,7 +408,7 @@ function start() {
   const views = {forecast: element("forecast-view"), cohort: element("cohort-view"), transfer: element("transfer-view"),
     takeaway: element("takeaway-view")};
   let index = 0, seconds = fixture.checkpoints[0].checkpoint_min * 60, view = "forecast", timer = null, hold = 0, paused = false;
-  let observedOutcome = null, outcomeRecord = null, heldCity = "Xi'an", model = MODELS.prefix, pulse = 0;
+  let observedOutcome = null, outcomeRecord = null, heldCity = "San Francisco", model = MODELS.prefix, pulse = 0;
   const level = () => Number(threshold.value) / 100;
   const passes = (s) => s.calibrated_deadline_probability >= level() - fixture.threshold_tolerance;
   const issuedAt = (checkpoints, t) => checkpoints.reduce((found, s, i) => (s.checkpoint_min * 60 <= t ? i : found), -1);
@@ -449,12 +451,12 @@ function start() {
   text("cohort-chip", total + " trips");
   text("cohort-caption", "Trips the 80% query selected, out of " + total + " Xi’an test trips: " +
        cohort.map((r) => r.selected.toLocaleString("en-US") + " at minute " + r.checkpoint_min).join(", ") +
-       ". Xi’an is the held-out city: the model and its calibrator were fitted on other cities.");
+       ". Xi’an is the held-out city: the model and its calibrator were fitted on other cities. Only trips still driving at minute 8 are scored, the same trips at every minute.");
   const gapPts = (r) => Math.round(100 * (r.mean_promise - r.observed_success));
   text("takeaway-gap", "At minute " + cohort[0].checkpoint_min + ", taxis promised " + pct1(cohort[0].mean_promise) +
        " but only " + pct1(cohort[0].observed_success) + " arrived on time. Probabilities must be checked against outcomes.");
   text("takeaway-trend", "Promise gap: " + cohort.map(gapPts).join(" → ") + " points at minutes " +
-       cohort.map((r) => r.checkpoint_min).join(" → ") + ". Later promises are the ones to trust.");
+       cohort.map((r) => r.checkpoint_min).join(" → ") + ". Partly the extra GPS, partly that less time is left to go wrong.");
   const judged = CITY_ORDER.map((city) => [city, fold(city, MODELS.prefix)[0]]).filter(([, r]) => r.selected >= FEW_SELECTED)
     .sort((a, b) => (a[1].promised - a[1].observed) - (b[1].promised - b[1].observed));
   text("takeaway-transfer", "Minute-3 promise gap with each city held out: " +
@@ -556,7 +558,7 @@ function start() {
       threshold.value = String(fixture.minimum_probability * 100);
       revealed.clear();
       useTrip(0);
-      heldCity = "Xi'an";
+      heldCity = "San Francisco";
       model = MODELS.prefix;
       select(0);
     });
@@ -738,7 +740,7 @@ function start() {
     text("pipe-atoms-note", "13 weighted guesses of time left (middle seven 10% each), median " + s.median_min.toFixed(1) + " min. Share before the deadline: " +
          pct1(s.raw_deadline_probability) + " (raw).");
     text("pipe-calibration-note", "Raw " + pct1(s.raw_deadline_probability) + " → " + pct1(s.calibrated_deadline_probability) +
-         ". Curve learned from training-city outcomes.");
+         ". Adjusted with other cities' history. In Xi’an this adjustment scores slightly worse than the raw number.");
     text("pipe-query-value", selected ? "In" : "Out");
     element("pipe-query-value").setAttribute("data-state", selected ? "in" : "out");
     text("pipe-query-note", pct1(s.calibrated_deadline_probability) + (selected ? " ≥ " : " < ") + threshold.value + "% bar.");

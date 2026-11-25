@@ -217,3 +217,5 @@ tr.current td { background: #fff4cf; font-weight: 700; }
   * { transition: none !important; animation: none !important; }
 }
 .clock-toggle { display: inline-flex; gap: .4rem; align-items: center; margin-top: .4rem; cursor: pointer; }
+.read-it { font-size: .88rem; color: var(--muted); margin: .6rem 0 0; max-width: 72ch; }
+.read-it strong { color: var(--ink); }
