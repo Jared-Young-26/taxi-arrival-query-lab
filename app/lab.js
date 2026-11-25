@@ -784,6 +784,7 @@
            pts(top_) < pts(at) ? " A higher bar keeps fewer taxis and shrinks the gap, but does not close it." :
            " A higher bar keeps fewer taxis without shrinking the gap.");
       }
+      if (r.eligible < 200) text = "Only " + num(r.eligible) + " trips in this city, too few to judge. " + text;
       say("sw-takeaway", text);
     }).catch((error) => say("sw-takeaway", error.message));
   }
