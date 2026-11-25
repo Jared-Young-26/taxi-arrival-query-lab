@@ -1,0 +1,31 @@
+      <section class="card lab-card model-inside" aria-labelledby="pipe-title">
+        <div class="pane-head"><h2 id="pipe-title">Where the transformer looks</h2>
+          <div class="lab-controls">
+            <div class="toggle" role="group" aria-label="Attention head" id="pipe-heads"><button type="button" data-head="mean" aria-pressed="true">All heads</button><button type="button" data-head="0" aria-pressed="false">1</button><button type="button" data-head="1" aria-pressed="false">2</button><button type="button" data-head="2" aria-pressed="false">3</button><button type="button" data-head="3" aria-pressed="false">4</button></div>
+            <button type="button" id="pipe-replay" class="primary small">Replay</button>
+          </div>
+        </div>
+        <p class="takeaway" id="pipe-takeaway"></p>
+        <canvas id="pipe-chart" class="pipe-chart" role="img" aria-label="The minute rows the encoder reads and how much attention the newest row gives each of them"></canvas>
+        <div class="legend"><span class="p-trip">This trip's attention</span><span class="p-city" id="pipe-city-legend">City average</span><span class="scope-tag">attention is exploratory</span></div>
+      </section>
+      <div class="lab-trip">
+        <section class="card lab-card futures" aria-labelledby="futures-title">
+          <div class="pane-head"><h2 id="futures-title">13 possible futures</h2><span class="badge" id="futures-badge"></span></div>
+          <p class="takeaway" id="futures-takeaway"></p>
+          <canvas id="futures" class="futures-chart" role="img" aria-label="The model's 13 equally likely arrival times for this taxi, against the deadline"></canvas>
+          <div class="legend"><span class="f-yes">In time</span><span class="f-no">Late</span><span class="f-actual" id="futures-actual-legend" hidden>What happened</span></div>
+        </section>
+        <section class="card lab-card trip-weather" aria-labelledby="tw-title">
+          <div class="pane-head"><h2 id="tw-title">Weather for this trip</h2><span class="scope-tag">exploratory</span></div>
+          <div class="weather-tiles" id="tw-tiles"></div>
+          <p class="takeaway" id="tw-takeaway"></p>
+          <canvas id="tw-chart" class="tw-chart" role="img" aria-label="This trip's chance with and without weather inputs at each minute"></canvas>
+          <div class="legend"><span class="w-on">With weather</span><span class="w-off">Without weather</span><span class="w-frozen">Classroom model</span></div>
+          <div class="whatif-trip" id="tw-whatif" hidden>
+            <h3>What if the weather were different?</h3>
+            <ol id="tw-whatif-rows"></ol>
+          </div>
+        </section>
+      </div>
+

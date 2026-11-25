@@ -1,0 +1,14 @@
+      <details class="card lab-explorer" id="lab-explorer">
+        <summary><span class="lab-summary-title">Browse every stored journey</span><span class="lab-summary-count" id="lab-total"></span></summary>
+        <div class="lab-body">
+          <div class="lab-controls">
+            <div class="toggle" role="group" aria-label="City" id="lab-cities"><button type="button" data-city="Porto" aria-pressed="false">Porto</button><button type="button" data-city="San Francisco" aria-pressed="false">San Francisco</button><button type="button" data-city="Chengdu" aria-pressed="false">Chengdu</button><button type="button" data-city="Xi'an" aria-pressed="true">Xi’an</button></div>
+            <div class="toggle" role="group" aria-label="Minute" id="lab-minutes"><button type="button" data-minute="3" aria-pressed="false">Min 3</button><button type="button" data-minute="5" aria-pressed="false">Min 5</button><button type="button" data-minute="8" aria-pressed="true">Min 8</button></div>
+          </div>
+          <canvas id="lab-hist" class="lab-hist" role="img" aria-label="How many trips sit at each probability. Click a bar to list them."></canvas>
+          <p class="lab-hint" id="lab-count" role="status"></p>
+          <ol class="lab-list" id="lab-rows"></ol>
+          <div class="lab-pager"><button type="button" id="lab-prev" aria-label="Previous page">←</button><span id="lab-page" class="subtle"></span><button type="button" id="lab-next" aria-label="Next page">→</button></div>
+        </div>
+      </details>
+
