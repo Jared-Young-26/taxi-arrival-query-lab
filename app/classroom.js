@@ -141,7 +141,35 @@ function drawTaxi(ctx, [x, y], angle) {
 }
 
 // Issued probability as a step line: each forecast holds until the next one is issued.
-function drawTimeline({states, issued, seconds, threshold, deadlineMin}) {
+// Between forecasts the chance is not re-forecast. It is the last forecast's 13 futures conditioned on the taxi
+// still driving: P(arrive by the deadline | not arrived by t), then passed through that checkpoint's calibrator.
+function interpolate(value, xs, ys) {
+  if (value <= xs[0]) return ys[0];
+  if (value >= xs.at(-1)) return ys.at(-1);
+  let i = 1;
+  while (xs[i] < value) i++;
+  return xs[i] === xs[i - 1] ? ys[i] : ys[i - 1] + (ys[i] - ys[i - 1]) * (value - xs[i - 1]) / (xs[i] - xs[i - 1]);
+}
+
+function clockChance(s, seconds, deadlineMin, knots) {
+  const t = seconds / 60;
+  if (t <= s.checkpoint_min + 1e-9) {
+    return {raw: s.raw_deadline_probability, calibrated: s.calibrated_deadline_probability, left: s.probability_masses.length};
+  }
+  let alive = 0, onTime = 0, left = 0;
+  s.remaining_time_atoms_min.forEach((remaining, i) => {
+    const arrival = s.checkpoint_min + remaining;
+    if (arrival <= t) return;
+    alive += s.probability_masses[i];
+    left++;
+    if (arrival <= deadlineMin + 1e-9) onTime += s.probability_masses[i];
+  });
+  if (alive <= 1e-12) return null;  // every future had the taxi arriving by now: nothing left to condition on
+  const raw = onTime / alive;
+  return {raw, calibrated: knots ? interpolate(raw, knots[0], knots[1]) : raw, left};
+}
+
+function drawTimeline({states, issued, seconds, threshold, deadlineMin, calibration}) {
   const {ctx, width, height} = canvasArea("timeline");
   const left = 40, right = width - 16, top = 18, bottom = height - 26;
   const x = (minute) => left + (right - left) * minute / deadlineMin;
@@ -164,10 +192,21 @@ function drawTimeline({states, issued, seconds, threshold, deadlineMin}) {
   const now = Math.min(seconds / 60, deadlineMin);
   states.slice(0, issued + 1).forEach((s, i) => {
     const until = i < issued ? states[i + 1].checkpoint_min : Math.max(now, s.checkpoint_min);
-    const value = s.calibrated_deadline_probability, pass = value >= threshold;
-    if (i) stroke(ctx, [[x(s.checkpoint_min), y(states[i - 1].calibrated_deadline_probability)], [x(s.checkpoint_min), y(value)]],
-                  COLORS.ink, 1.5, [2, 3]);
-    stroke(ctx, [[x(s.checkpoint_min), y(value)], [x(until), y(value)]], pass ? COLORS.yes : COLORS.no, 3);
+    const value = s.calibrated_deadline_probability, pass = value >= threshold, knots = calibration[String(s.checkpoint_min)];
+    if (i) {
+      const before = clockChance(states[i - 1], s.checkpoint_min * 60, deadlineMin, calibration[String(states[i - 1].checkpoint_min)]);
+      const from = before ? before.calibrated : states[i - 1].calibrated_deadline_probability;
+      stroke(ctx, [[x(s.checkpoint_min), y(from)], [x(s.checkpoint_min), y(value)]], COLORS.ink, 1.5, [2, 3]);
+    }
+    // The clock update: one point every 5 trip-seconds from this forecast to the next one (or to now).
+    let previous = null;
+    for (let t = s.checkpoint_min * 60; t < until * 60 + 5; t += 5) {
+      const at = Math.min(t, until * 60), live = clockChance(s, at, deadlineMin, knots);
+      if (!live) break;
+      const point = [x(at / 60), y(live.calibrated)];
+      if (previous) stroke(ctx, [previous, point], live.calibrated >= threshold ? COLORS.yes : COLORS.no, 3);
+      previous = point;
+    }
     dot(ctx, [x(s.checkpoint_min), y(value)], i === issued ? 8 : 6, pass ? COLORS.yes : COLORS.no);
     label(ctx, pct1(value), x(s.checkpoint_min), y(value) - 16, COLORS.ink, "center", "700 13px system-ui, sans-serif");
   });
@@ -441,7 +480,8 @@ function start() {
     draw();
   }
 
-  // Drive the recorded trip from pickup. The probability changes only when a forecast is issued.
+  // Drive the recorded trip from pickup. Forecasts are issued at the checkpoints; between them the last forecast
+  // is updated by the clock (clockChance), never re-forecast or interpolated.
   function drive() {
     if (timer !== null) { paused = true; stop(); draw(); return; }
     if (!paused || view !== "forecast" || observedOutcome) {
@@ -546,7 +586,7 @@ function start() {
     if (view === "forecast" || view === "cohort") {
       drawGps({fixes, seconds, frame: [...fixes, goal, ...later], goal, later, arrived: Boolean(observedOutcome)});
     }
-    if (view === "forecast") drawTimeline({states, issued: index, seconds, threshold: level(), deadlineMin});
+    if (view === "forecast") drawTimeline({states, issued: index, seconds, threshold: level(), deadlineMin, calibration});
     if (view === "cohort") {
       drawPromises("cohort", cohort.map((r) => ({checkpoint_min: r.checkpoint_min, selected: r.selected,
         promised: r.mean_promise, observed: r.observed_success})));
@@ -735,11 +775,16 @@ function start() {
     text("gauge-label", "bar " + threshold.value + "%");
     if (s) {
       const probability = pct(s.calibrated_deadline_probability), next = states[index + 1];
-      text("probability", probability);
-      text("issued-note", "issued at minute " + s.checkpoint_min + (next ? " · next at minute " + next.checkpoint_min : " · last forecast"));
+      const live = observedOutcome ? null : clockChance(s, seconds, deadlineMin, calibration[String(s.checkpoint_min)]);
+      const moved = live && seconds > s.checkpoint_min * 60;
+      text("probability", live ? pct(live.calibrated) : probability);
+      text("issued-note", moved ?
+        "minute-" + s.checkpoint_min + " forecast " + pct1(s.calibrated_deadline_probability) + ", updated by the clock · " +
+        live.left + " of 13 futures still possible" :
+        "issued at minute " + s.checkpoint_min + (next ? " · next at minute " + next.checkpoint_min : " · last forecast"));
       text("membership", selected ? "In the query" : "Out of the query");
       element("membership").className = "badge " + (selected ? "included" : "excluded");
-      element("gauge-fill").setAttribute("style", "width:" + (100 * s.calibrated_deadline_probability).toFixed(2) + "%");
+      element("gauge-fill").setAttribute("style", "width:" + (100 * (live ? live.calibrated : s.calibrated_deadline_probability)).toFixed(2) + "%");
       element("gauge-fill").setAttribute("data-state", selected ? "in" : "out");
       text("median", s.median_min.toFixed(2) + " min");
       text("interval", s.interval_80_min.map((n) => n.toFixed(2)).join("–") + " min");

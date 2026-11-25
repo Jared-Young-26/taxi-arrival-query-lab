@@ -68,7 +68,8 @@
           <p class="big"><strong id="probability"></strong><span id="issued-note" class="issued-note"></span></p>
           <div class="gauge" aria-hidden="true"><div class="gauge-track"><div id="gauge-fill" class="gauge-fill"></div><div id="gauge-bar" class="gauge-bar"></div></div><span id="gauge-label" class="gauge-label"></span></div>
           <h3>Confidence over the trip</h3>
-          <canvas id="timeline" class="timeline" role="img" aria-label="Issued arrival probability over trip time against the threshold"></canvas>
+          <canvas id="timeline" class="timeline" role="img" aria-label="Arrival probability over trip time against the threshold: forecasts at the checkpoints, updated by the clock in between"></canvas>
+          <p class="subtle clock-note">Dots are forecasts. Between them the line is the last forecast's 13 futures, re-weighted as the taxi keeps driving without arriving. No new forecast is made.</p>
           <p id="outcome" class="outcome" role="status" hidden></p>
         </section>
 
