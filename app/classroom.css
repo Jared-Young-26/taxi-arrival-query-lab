@@ -216,3 +216,4 @@ tr.current td { background: #fff4cf; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+.clock-toggle { display: inline-flex; gap: .4rem; align-items: center; margin-top: .4rem; cursor: pointer; }
