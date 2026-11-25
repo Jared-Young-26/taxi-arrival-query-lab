@@ -34,12 +34,14 @@ Nothing is deleted. Open these only when asked.
 | Question you might get | Open |
 | --- | --- |
 | "Is it only the selected trips?" | Lab: Said vs happened (reliability diagram) |
-| "Why 80%?" | Lab: Who passes the bar, move the slider |
+| "Why 80%?" or "Does a higher bar help?" | Lab: Does a higher bar help? (Xi'an, minute 3), or the backup slide of the same name |
 | "Does weather matter?" | Lab: Does weather move it? and What moves the probability? (exploratory) |
 | "What does the transformer look at?" | Lab trip page: Where the transformer looks (attention is not an explanation) |
 | "Can you use other deadlines?" | Four-city Query Lab: raw mode, Chengdu start+20 selects 105 of 109 |
 | "What happens between forecasts?" | Classroom: tick "Show between forecasts (exploratory)" under the timeline. It is a raw chance and never changes membership |
 | "Did you try to fix it?" | Backup slides: local adjustment and follow-up experiments |
+
+Every likely question, with a two-sentence answer, is in [QA.md](QA.md).
 
 ## Two rehearsal passes
 

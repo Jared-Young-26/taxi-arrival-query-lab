@@ -95,18 +95,10 @@ The adjusted value applies an isotonic map fitted on other cities' calibration j
 \takeaway{The answer changed because the data changed. One trip cannot show whether 92\% was honest.}
 
 \slide{Did the promises come true?}
-\lead{Xi'an, the city the model never saw. Taxis kept by the 80\% query.}
-\vspace{.16in}
-{\Large
-\begin{tabular}{@{}lrrrr@{}}
-\toprule Checkpoint & Kept & Promised & Arrived on time & Gap\\\midrule
-3 min & 5,641 & 91.99\% & 58.96\% & 33 pts\\
-5 min & 3,943 & 92.04\% & 73.17\% & 19 pts\\
-8 min & 3,198 & 92.51\% & 89.74\% & 3 pts\\\bottomrule
-\end{tabular}}
-
-\vspace{.18in}
-Only trips still driving at minute 8 are scored. Even if all 1,793 excluded Xi'an test trips had been kept at minute 3 and arrived on time, the minute-3 gap would still exceed 20 points. Later gaps are smaller partly because less time remains to go wrong.
+\lead{Xi'an, the city the model never saw. Taxis kept by the 80\% query: promised (sand) vs arrived on time (green).}
+\vspace{.08in}
+\begin{center}\includegraphics[height=3.3in]{figures/slide-cohort.png}\end{center}
+{\small Only trips still driving at minute 8 are scored. Even if all 1,793 excluded Xi'an test trips had been kept at minute 3 and arrived on time, the minute-3 gap would still exceed 20 points.\par}
 \takeaway{Exact arithmetic on overconfident inputs gives an exact, overconfident answer.}
 
 \slide{From marginal probabilities to possible worlds}
@@ -129,19 +121,12 @@ With only the marginals, $P(\text{both})$ can range from 0.50 to 0.70. Expectati
 \takeaway{Overconfidence, shared traffic, or both. Bad luck alone does not explain it.}
 
 \slide{Is it just Xi'an?}
-\lead{Retrain on three cities, test on the fourth. Minute-3 promise gap at the 80\% bar.}
-\vspace{.16in}
-{\Large
-\begin{tabular}{@{}lr@{}}
-\toprule Held-out city & Gap (promised $-$ observed)\\\midrule
-San Francisco & 4 pts\\
-Porto & 15 pts\\
-Xi'an & 31 pts\\
-Chengdu & too few selected to judge\\\bottomrule
-\end{tabular}}
-
-\vspace{.18in}
-Exploratory leave-one-city-out runs of the prefix transformer, three seeds pooled by selected count. These retrained models differ from the frozen classroom model.
+\lead{Retrain on three cities, test on the fourth. Here Xi'an is the held-out city.}
+\vspace{.06in}
+\begin{center}\includegraphics[height=2.9in]{figures/slide-transfer-xian.png}\end{center}
+{\Large Minute-3 gap when each city is held out: \textbf{San Francisco 4} \quad Porto 15 \quad \textbf{Xi'an 31} \quad Chengdu too few to judge\par}
+\vspace{.06in}
+{\small Exploratory leave-one-city-out runs, three seeds pooled; these retrained models differ from the frozen classroom model.\par}
 \takeaway{Which city you test on matters more than which model you pick.}
 
 \slide{Versioned storage saves work on fresh answers}
@@ -172,6 +157,19 @@ All evidence is on historical periods we had already inspected, so it is explora
 
 \slide{Backup}
 \lead{Detail for questions: minute-8 outcome audit, local adjustment, follow-up experiments.}
+\slide{Why 80\%? Does a higher bar help?}
+\lead{Same query, bars from 50\% to 95\%. Xi'an at minute 3.}
+\vspace{.06in}
+\begin{minipage}{.56\linewidth}
+\includegraphics[width=\linewidth]{figures/slide-sweep-xian-m3.png}
+\end{minipage}\hfill
+\begin{minipage}{.40\linewidth}
+\Large At 80\%: 5,641 kept, 92\% promised, 59\% arrived.\par\vspace{.12in}
+At 95\%: 1,587 kept, 97\% promised, 72\% arrived.\par\vspace{.12in}
+\normalsize 80\% and 85\% keep the same taxis: the adjusted probability moves in steps, so no forecast falls between those bars.
+\end{minipage}
+\takeaway{A stricter bar keeps fewer taxis but does not make the promise honest.}
+
 \slide{The selected probabilities need an outcome audit}
 \begin{minipage}{.43\linewidth}
 \lead{Xi'an at minute 8}
