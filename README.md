@@ -7,15 +7,40 @@ Given the GPS path observed so far, a supplied destination and matching historic
 ## Read first
 
 1. [The executed notebook, readable HTML](docs/FINAL_PROJECT_NOTEBOOK.html): begins with the plain-language explanation and contains all saved figures/code/results. Download/open the HTML locally; GitHub's file view shows its source.
-2. [Project plan](docs/FINAL_PROJECT_PLAN.md): approved direction and research scope.
-3. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
-4. [Implementation roadmap and UI concept](docs/ROADMAP.md), [forecast contract](docs/DATA_CONTRACT.md), [team workflow](CONTRIBUTING.md), and [data guide](data/README.md).
+2. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
+3. Current Query Lab docs: [architecture](docs/ARCHITECTURE.md), [forecast contract](docs/DATA_CONTRACT.md), [lab database and local server](docs/LAB_DATABASE.md), [classroom release](docs/CLASSROOM_RELEASE.md), [rehearsal](docs/REHEARSAL.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md).
+4. [Team workflow](CONTRIBUTING.md) and [data guide](data/README.md).
+
+Historical planning, kept for the record: the [approved project plan](docs/FINAL_PROJECT_PLAN.md) (October 2026) and the [implementation roadmap and UI concept](docs/ROADMAP.md) (November 17, 2026). Earlier findings that name the notebook's old working title are in [reports/history/](reports/history/).
 
 The [repository status note](docs/REPOSITORY_STATUS.md) maps historical handoff instructions to this repo's current layout. Use this README and the setup guide for installation.
 
 GitHub repository: https://github.com/Jared-Young-26/taxi-arrival-query-lab
 
-## Get running — Python 3.12
+## One command: clone to running lab
+
+From the repository root, with Python 3.12 installed:
+
+```sh
+./run.sh            # macOS / Linux
+.\run.ps1           # Windows PowerShell
+```
+
+It creates `.venv`, installs `requirements.txt`, verifies (or downloads) the SHA256-pinned evidence release, builds `outputs/lab.db` with the frozen-model CPU reissue, builds the two offline pages with `--verify-inference`, checks all twelve 80% start-plus-13-minute cohort counts against [the tracked receipt](experiments/results/query-lab-verification.json), then serves the lab at http://127.0.0.1:8010. Later runs reuse whatever is already present and valid. Nothing is retrained by default; the forecasts are the pinned ones.
+
+| Option | Effect |
+|---|---|
+| `--test` | Also run the Python and Node test suites |
+| `--from-dir PATH` | Read the release ZIPs from a folder (e.g. shared OneDrive) instead of GitHub |
+| `--rebuild` | Rebuild `lab.db` and the pages even if present |
+| `--retrain` | Opt in: exploratory weather-on/off retrain and deadline-curve fit, written only to `outputs/retrain/` |
+| `--static` | Also run the static export (`taxi_arrival.lab_static`) when it is in the checkout |
+| `--raw` | Also restore the raw trajectory archives |
+| `--no-serve`, `--port N`, `--open` | Build only; choose the port; open a browser |
+
+The data release is private while the repository is. If no download route works (GitHub CLI signed in, GitHub REST, or an anonymous public download), the script stops before building and prints what to do. Details: [setup guide](docs/SETUP.md#0-one-command-setup).
+
+## Get running step by step — Python 3.12
 
 Clone the repository, open a terminal in its root, then on Windows:
 

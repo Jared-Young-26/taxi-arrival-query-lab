@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dispatch board slide starter</title>
+<!--
+  Starter deck and component gallery for the dispatch-board slide style.
+  Copy this file next to your deck, fix the two stylesheet paths, then delete the slides you do not need.
+  Render: node design/dispatch-board/render.cjs design/dispatch-board/starter.html outputs/starter.pdf
+  Placeholder text only: nothing here is a project result.
+-->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="slides.css">
+</head>
+<body>
+
+<!-- Title: .hero fills the page; .pills previews the chapters -->
+<section class="slide">
+  <div class="hero">
+    <div class="course">Course · Organization</div>
+    <h1>Deck title on<br>two short lines</h1>
+    <p class="q">The one question the whole talk answers.</p>
+    <div class="pills"><span>Chapter 1</span><span>Chapter 2</span><span>Chapter 3</span></div>
+    <div class="who"><strong>Presenter names</strong><br>Place · Term</div>
+  </div>
+  <div class="pageno">1</div>
+</section>
+
+<!-- Standard slide: topbar + chapters, eyebrow + title, lede, cards, kid box, takeaway -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Project wordmark</span>
+    <ol class="chapters"><li class="done">1 Done chapter</li><li class="on">2 Current chapter</li><li>3 Next chapter</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Eyebrow · small context</div><h1 class="title">One idea per slide, stated as a sentence</h1></div>
+    <p class="lede">A lede sentence sets up the slide. Use <strong>bold</strong> for the two or three words the audience must remember.</p>
+    <div class="cols-3 grow">
+      <div class="card"><h3>Card label</h3><p>Cards hold one point each. Use .cols-2, .cols-3 or .cols-4 for the grid.</p></div>
+      <div class="card"><h3>Big number</h3><div class="big num">1,234</div><p class="small">a unit or a denominator</p></div>
+      <div class="card"><h3>States</h3><p><span class="badge in">in</span> <span class="badge out">out</span> <span class="badge dark">neutral</span></p></div>
+    </div>
+    <div class="kid"><b>Say it simply</b>The plain-language version of the slide, short enough to say aloud.</div>
+  </div>
+  <div class="takeaway">The takeaway bar: the one sentence to remember from this slide.</div>
+  <div class="pageno">2</div>
+</section>
+
+<!-- Math: equation slate, SQL bar, table with a focused row -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Project wordmark</span>
+    <ol class="chapters"><li class="done">1 Done chapter</li><li class="on">2 Current chapter</li><li>3 Next chapter</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Math and data</div><h1 class="title">Equation slate, SQL bar and tables</h1></div>
+    <div class="sql">SELECT item WHERE P(event) ≥ threshold</div>
+    <div class="row grow">
+      <div class="col" style="flex:1">
+        <div class="equation">F(d) = Σ<sub>j</sub> w<sub>j</sub> · 1[ t<sub>j</sub> ≤ d ]<br><span class="c">a muted comment line explains the symbols</span></div>
+      </div>
+      <div class="card" style="flex:1; padding:6px 8px">
+        <table>
+          <thead><tr><th>Column</th><th class="r">Right-aligned number</th></tr></thead>
+          <tbody><tr><td>Row</td><td class="r">0.00</td></tr><tr class="focus"><td>Focused row</td><td class="r">0.00</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">Numbers use tabular figures so columns line up.</div>
+  <div class="pageno">3</div>
+</section>
+
+<!-- Process: numbered stage cards with arrows, and a numbered points list -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Project wordmark</span>
+    <ol class="chapters"><li class="done">1 Done chapter</li><li class="done">2 Done chapter</li><li class="on">3 Current chapter</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Process</div><h1 class="title">Stage cards and numbered points</h1></div>
+    <ol class="stages">
+      <li class="stage"><div class="stage-name"><small>A</small>Input</div><div class="stage-value">Step one</div><p>What goes in.</p></li>
+      <li class="stage"><div class="stage-name"><small>B</small>Transform</div><div class="stage-value">Step two</div><p>What happens.</p></li>
+      <li class="stage"><div class="stage-name"><small>C</small>Model</div><div class="stage-value">Step three</div><p>What it produces.</p></li>
+      <li class="stage"><div class="stage-name"><small>D</small>Adjust</div><div class="stage-value">Step four</div><p>Optional correction.</p></li>
+      <li class="stage"><div class="stage-name"><small>E</small>Decide</div><div class="stage-value"><span class="yes">In</span> / <span class="no">Out</span></div><p>The result.</p></li>
+    </ol>
+    <ol class="points">
+      <li><div><strong>A bold lead-in.</strong><span>A muted explanation under it.</span></div></li>
+      <li><div><strong>Another point.</strong><span>Keep each to one or two lines.</span></div></li>
+    </ol>
+  </div>
+  <div class="takeaway">Five stages fit across a slide; use two rows for more.</div>
+  <div class="pageno">4</div>
+</section>
+
+<!-- Figure with legend; section divider -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Project wordmark</span>
+    <ol class="chapters"><li class="on">Backup</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Figures</div><h1 class="title">A figure fills the remaining space</h1></div>
+    <div class="legend"><span style="--sw: var(--promised)">Promised</span><span style="--sw: var(--yes)">Arrived</span><span style="--sw: var(--taxi)">Reference line</span></div>
+    <div class="fig grow"><p class="muted">Put &lt;img src="img/figure.png"&gt; here. It scales to fit without cropping.</p></div>
+    <p class="small">Small print: scope, denominators and caveats go under the figure.</p>
+  </div>
+  <div class="takeaway">Name what the colors mean on the slide, not only in the chart.</div>
+  <div class="pageno">5</div>
+</section>
+
+<section class="slide">
+  <div class="hero" style="padding-top:200px">
+    <div class="course">Section divider</div>
+    <h1 style="font-size:3.6rem">Backup or a new part</h1>
+    <p class="q">One line on what follows.</p>
+  </div>
+  <div class="pageno">6</div>
+</section>
+
+</body>
+</html>
