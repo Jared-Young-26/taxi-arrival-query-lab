@@ -7,9 +7,11 @@ Given the GPS path observed so far, a supplied destination and matching historic
 ## Read first
 
 1. [The executed notebook, readable HTML](docs/FINAL_PROJECT_NOTEBOOK.html): begins with the plain-language explanation and contains all saved figures/code/results. Download/open the HTML locally; GitHub's file view shows its source.
-2. [Project plan](docs/FINAL_PROJECT_PLAN.md): approved direction and research scope.
-3. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
-4. [Implementation roadmap and UI concept](docs/ROADMAP.md), [forecast contract](docs/DATA_CONTRACT.md), [team workflow](CONTRIBUTING.md), and [data guide](data/README.md).
+2. [Foundation notebook](notebooks/00_final_project.ipynb): the exact executed notebook shared with the group, preserved as the initial baseline.
+3. Current Query Lab docs: [architecture](docs/ARCHITECTURE.md), [forecast contract](docs/DATA_CONTRACT.md), [lab database and local server](docs/LAB_DATABASE.md), [classroom release](docs/CLASSROOM_RELEASE.md), [rehearsal](docs/REHEARSAL.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md).
+4. [Team workflow](CONTRIBUTING.md) and [data guide](data/README.md).
+
+Historical planning, kept for the record: the [approved project plan](docs/FINAL_PROJECT_PLAN.md) (October 2026) and the [implementation roadmap and UI concept](docs/ROADMAP.md) (November 17, 2026). Earlier findings that name the notebook's old working title are in [reports/history/](reports/history/).
 
 The [repository status note](docs/REPOSITORY_STATUS.md) maps historical handoff instructions to this repo's current layout. Use this README and the setup guide for installation.
 
