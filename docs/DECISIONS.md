@@ -10,7 +10,7 @@
 
 ## 2026-11-17 - implementation begins
 
-- [Roadmap and UI concept](ROADMAP.md) are the working references. Implementation can proceed with available contributors, and teammates can pick up compatible issues as they join.
+- Implementation can proceed with available contributors, and teammates can pick up compatible issues as they join.
 - The first shared [forecast contract](DATA_CONTRACT.md) fixes the arrival event to recorded start + 13 minutes. Its Xi'an fixture uses the pinned source transformer and the same SQL store as the cohort CLI.
 - The final class experiment proceeds under the [exploratory local-calibration protocol](../experiments/transformer-local-calibration-v1.md) for the previously inspected Xi'an period. The 1,200/800 allocation and acceptance criteria were fixed before scoring the transformer intervention.
 - Keep the approved notebook and reading copy as provenance. Reproductions and generated fixtures belong under ignored `outputs/`.
@@ -22,5 +22,5 @@
 - Initial canonical evidence: the notebook previously shared with the group, preserved byte-for-byte at import; SHA256 in `docs/provenance/approved-notebook.json`.
 - Repo: private `Jared-Young-26/taxi-arrival-query-lab`; collaborators pending usernames.
 - Prior unrelated starter archived in scratch rather than carried into active project content.
-- Large core datasets/evidence live in pinned release assets plus ignored local working copies. Git tracks code, narratives, manifests, sources and references.
+- Large core datasets/evidence live in pinned release assets plus ignored local working copies. Git tracks code, narratives, manifests and sources.
 - No new hypothesis result or fresh holdout is created by moving the notebook into Git.

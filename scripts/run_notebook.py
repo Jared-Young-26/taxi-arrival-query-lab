@@ -52,7 +52,7 @@ details.code-details summary{cursor:pointer;font:14px system-ui;color:#2166ac;pa
 @media(max-width:800px){.jp-Notebook{padding:12px}.jp-MarkdownOutput{font-size:15px}}
 </style>'''
 body = body.replace('</head>',style+'</head>')
-nav = '''<nav class="team-nav"><strong>Team project direction</strong> · <a href="../../docs/ROADMAP.md">Implementation roadmap</a> · <a href="../../notebooks/00_final_project.ipynb">Runnable notebook</a> · <a href="../../docs/JOURNEY_REPLAY.html">Existing historical replay</a><p>Read the eight sections in order. Code is available below each method; results are exploratory recorded-data evidence.</p></nav>'''
+nav = '''<nav class="team-nav"><strong>Team project direction</strong> · <a href="../../notebooks/00_final_project.ipynb">Runnable notebook</a><p>Read the eight sections in order. Code is available below each method; results are exploratory recorded-data evidence.</p></nav>'''
 # Collapse code only in the reading copy. The ipynb retains ordinary editable cells.
 from bs4 import BeautifulSoup
 soup = BeautifulSoup(body, 'html.parser')

@@ -10,9 +10,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIRS = {"app", "data", "docs", "experiments", "notebooks", "references", "reports",
-               "research", "scripts", "src", "tests"}
-SOURCE_ROOT = {"README.md", "CONTRIBUTING.md", "START_HERE.md", "requirements.txt", "pyproject.toml",
+SOURCE_DIRS = {"app", "data", "design", "docs", "experiments", "notebooks", "reports",
+               "scripts", "src", "tests"}
+SOURCE_ROOT = {"README.md", "CONTRIBUTING.md", "requirements.txt", "pyproject.toml", "run.sh", "run.ps1", "AGENTS.md", "CLAUDE.md",
                "CITATION.cff", ".gitignore", ".gitattributes"}
 
 

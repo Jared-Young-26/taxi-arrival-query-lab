@@ -10,4 +10,4 @@ Qualified journey cache and own-hour weather â†’ past-only checkpoint features â
 - `src/taxi_arrival/probability.py` evaluates a raw finite CDF. `store.py` transactionally updates the forecast, atoms and fixed-event cache. The snapshot CLI reads one city and checkpoint; the replay fixture illustrates one journey at all three checkpoints.
 - [Query Lab](../app/README.md) can start with the replay JSON. Shared serving inputs exclude outcomes, which belong to evaluation and the retrospective reveal.
 
-See the [roadmap](ROADMAP.md) for current milestones. Next boundaries include generic city adapters and portable-context generation, batch inference and the local intervention, and replay clock/expiry with direct-versus-cached benchmark parity. Exact query arithmetic and empirical forecast reliability require separate checks.
+Possible next boundaries include generic city adapters and portable-context generation, batch inference and the local intervention, and replay clock/expiry with direct-versus-cached benchmark parity. Exact query arithmetic and empirical forecast reliability require separate checks.

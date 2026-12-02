@@ -25,9 +25,7 @@ Given the GPS path observed so far, a supplied destination and matching historic
 3. Current Query Lab docs: [architecture](docs/ARCHITECTURE.md), [forecast contract](docs/DATA_CONTRACT.md), [lab database and local server](docs/LAB_DATABASE.md), [classroom release](docs/CLASSROOM_RELEASE.md), [rehearsal](docs/REHEARSAL.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md).
 4. [Team workflow](CONTRIBUTING.md) and [data guide](data/README.md).
 
-Historical planning, kept for the record: the [approved project plan](docs/FINAL_PROJECT_PLAN.md) (October 2026) and the [implementation roadmap and UI concept](docs/ROADMAP.md) (November 17, 2026). Earlier findings that name the notebook's old working title are in [reports/history/](reports/history/).
-
-The [repository status note](docs/REPOSITORY_STATUS.md) maps historical handoff instructions to this repo's current layout. Use this README and the setup guide for installation.
+Earlier plans, exploratory write-ups and the historical training scripts were removed from `main` to keep this a self-contained final submission; Git history before this change keeps them. The approved notebook is preserved unchanged, so a few of its prose pointers (for example to `reports/SPATIAL_RL_FINDINGS.md`, `docs/FINAL_PROJECT_PLAN.md`, `references/` and `helpers/`) name files that now live only in that history.
 
 GitHub repository: https://github.com/Jared-Young-26/taxi-arrival-query-lab
 
@@ -92,7 +90,7 @@ The [fixture contract](docs/DATA_CONTRACT.md#recorded-fixture) shows the expecte
 - **Four trajectory datasets:** Porto, San Francisco, Chengdu and Xi’an.
 - **Historical weather:** ERA5 through Open-Meteo, matched to each city's own dates/hour. Four downloads from one weather source.
 - Qualified inputs, frozen predictions/calibrators and evidence tables for the exact approved notebook.
-- All 62 survey-compatible references and the 14 additional methodological PDFs collected for this investigation. The original shared survey paper library is separately maintained; its bibliography entries are here.
+- The report bibliography (`reports/final/report/references.tex`) lists every cited source. Paper PDFs are not redistributed here.
 - Raw core trajectory inputs are available through `python scripts/fetch_data.py --bundle raw`; use `--bundle all` for both raw and evidence.
 
 Large data/models are **not Git objects**. They are pinned GitHub release assets, with file sizes and SHA256 values in [data/manifest.json](data/manifest.json). All baseline inputs are already present in the owner's local checkout; teammates restore them with the same command. Original acquisition manifests/URLs remain in `data/`.
@@ -103,18 +101,15 @@ Large data/models are **not Git objects**. They are pinned GitHub release assets
 |---|---|
 | `notebooks/` | Approved executed investigation; new experiments belong under `notebooks/experiments/` |
 | `src/taxi_arrival/` | Forecast contract, past-only token features, frozen CPU model, replay fixture, and SQLite query CLI |
-| `scripts/` | Restore pinned datasets and execute/export the notebook |
+| `scripts/` | One-command lab (`lab.py`), evidence restore, notebook export, report/submission packaging |
 | `app/` | Query Lab interface brief and replay JSON integration instructions |
-| `docs/` | Project plan, architecture, setup, decisions, roadmap and baseline provenance |
+| `docs/` | Architecture, forecast contract, setup, lab database, classroom release, rehearsal, submission checklist, decisions and baseline provenance |
 | `data/` | Tracked manifests/guides; ignored local raw and qualified data |
 | `outputs/` | Ignored reproducible prediction/model/cache artifacts |
-| `experiments/` | Versioned experiment designs, not large generated results |
+| `experiments/` | Protocols and the committed results tables the report and app cite |
 | `reports/final/` | Final report (`report/`), class deck and LaTeX slides (`slides/`), shared figures; see its [guide](reports/final/README.md) |
-| `reports/` | Supporting findings; `reports/history/` keeps superseded write-ups |
 | `design/dispatch-board/` | Slide design system shared with the Query Lab look |
 | `tests/` | Python and Node tests, including the report/slides number-sync checks |
-| `references/` | Bibliography, source register and collected methods papers |
-| `research/legacy/` | Historical adapter/training implementation references; not the default entry point |
 
 ## What is established and what remains
 

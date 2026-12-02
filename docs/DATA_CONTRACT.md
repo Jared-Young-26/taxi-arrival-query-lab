@@ -1,6 +1,6 @@
 # Journey, forecast and deadline query
 
-Contract v1 implements the fixed arrival event from sections 3 and 6 of the [approved notebook](../notebooks/00_final_project.ipynb). See the [roadmap](ROADMAP.md) for implementation status and [issue #2](https://github.com/Jared-Young-26/taxi-arrival-query-lab/issues/2) for acceptance criteria.
+Contract v1 implements the fixed arrival event from sections 3 and 6 of the [approved notebook](../notebooks/00_final_project.ipynb). See [issue #2](https://github.com/Jared-Young-26/taxi-arrival-query-lab/issues/2) for acceptance criteria.
 
 ## Journey and feature input
 

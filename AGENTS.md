@@ -21,12 +21,9 @@ This is a frozen, evidence-backed baseline plus documentation and presentation w
 | `data/` | `manifest.json` (release assets and SHA256 hashes), acquisition records, data guide. Data itself is gitignored |
 | `reports/final/` | **Report and slides.** `report/` (LaTeX report), `slides/` (HTML class deck and LaTeX slides), `figures/`. Guide: [reports/final/README.md](reports/final/README.md) |
 | `design/dispatch-board/` | Slide design system: `tokens.css`, `slides.css`, `starter.html`, `render.cjs` |
-| `reports/` (other files), `reports/history/` | Supporting findings and historical write-ups, kept for the record |
 | `docs/` | Contract (`DATA_CONTRACT.md`), `ARCHITECTURE.md`, `SETUP.md`, `LAB_DATABASE.md`, `CLASSROOM_RELEASE.md`, `REHEARSAL.md`, `SUBMISSION_CHECKLIST.md`, `DECISIONS.md`, `provenance/` |
 | `tests/` | Python (`test_*.py`, unittest/pytest) and Node (`*.test.cjs`, `node --test`) |
-| `references/` | Bibliography, source register, method papers |
-| `research/legacy/` | Historical training code embedded in the approved notebook. Reference only, not an entry point |
-| `protocol.json`, `attention_protocol.json` | Loaded by code from the repo root. Do not move. Other root `*_protocol.json` files are historical records |
+| `protocol.json`, `attention_protocol.json` | Loaded by code from the repo root. Do not move |
 | `outputs/` | Gitignored build products (`lab.db`, built pages, PDFs). Never commit it |
 
 ## Entry points

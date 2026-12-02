@@ -10,7 +10,7 @@ reports/final/
 ├── report/                  the written report (pdfLaTeX)
 │   ├── main.tex             entry point: title, Sections 1–4, then \input{results} and \input{references}
 │   ├── results.tex          Sections 5–8: techniques, visual walkthrough, experiments, conclusion, reproducibility
-│   └── references.tex       thebibliography (keys match references/ in the repo root)
+│   └── references.tex       thebibliography (the report's complete source list)
 ├── slides/                  the presentation
 │   ├── slides.html          the class deck (25 pages at 1280×720: 20 main, a backup divider, 4 backup)
 │   ├── img/                 images the HTML deck shows
@@ -30,7 +30,7 @@ scripts/overleaf_bundle.py   flat ZIP of the report and LaTeX slides for Overlea
 | --- | --- | --- |
 | Report text, Sections 1–4 | `report/main.tex` | Build the report |
 | Methods, walkthrough, experiments, conclusion | `report/results.tex` | Build the report |
-| A citation | `report/references.tex` (and `references/` if you add a source) | Build the report |
+| A citation | `report/references.tex` | Build the report |
 | What is said in class | `slides/slides.html` | Render the deck, run the tests |
 | A number on a slide | Its evidence first (see below), then `slides/slides.tex` **and** `slides/slides.html` | Run the tests |
 | Colors, fonts, slide components | `design/dispatch-board/tokens.css` / `slides.css` (and the matching `app/*.css` for colors) | Render the deck and `starter.html` |
