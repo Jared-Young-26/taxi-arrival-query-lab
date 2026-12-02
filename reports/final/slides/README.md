@@ -12,6 +12,8 @@ Figures in `img/`:
 | File | Source |
 | --- | --- |
 | `slide-cohort.png`, `slide-transfer-xian.png`, `slide-sweep-xian-m3.png` | `reports/final/figures/` |
+
+In `slides.html` the threshold-sweep backup (slide 24) is an inline SVG drawn in the deck colours from the Query Lab's `/api/sweep` rows for Xi'an at minute 3 (static build: `lab-data/part/3-3.json.gz`, `sweep`). `slides.tex` keeps the `slide-sweep-xian-m3.png` capture.
 | `city-maps.png`, `map-to-probability.png`, `tail-and-reliability.png` | Approved notebook figures 03, 05 and 07 (the same images `slides.tex` reads from `outputs/approved-figures/`) |
 | `raw-cdf-95741.png` | Right half of `map-to-probability.png` |
 | `app-minute8.png` | Chromium capture of the classroom page at minute 8 of Xi'an trip 95741 |
