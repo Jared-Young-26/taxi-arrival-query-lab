@@ -30,7 +30,8 @@ function shim() {
 test("the static page carries the shim and the lab page", () => {
   const html = fs.readFileSync(path.join(SITE, "index.html"), "utf8");
   assert.match(html, /<body data-backend="lab" data-static="1">/);
-  assert.ok(html.includes(fs.readFileSync(path.join(ROOT, "app", "lab_static.js"), "utf8")));
+  const lf = (text) => text.replace(/\r\n/g, "\n");  // Windows checkouts may carry CRLF
+  assert.ok(lf(html).includes(lf(fs.readFileSync(path.join(ROOT, "app", "lab_static.js"), "utf8"))));
   assert.ok(html.indexOf("labStatic") < html.indexOf('id="forecast-data"'), "shim must load before the page scripts");
   assert.ok(fs.existsSync(path.join(SITE, ".nojekyll")));
 });

@@ -36,7 +36,7 @@ class LabStaticTests(unittest.TestCase):
     def test_manifest_lists_every_file_with_relative_paths(self):
         on_disk = {p.relative_to(self.site).as_posix() for p in self.site.rglob("*") if p.is_file()}
         self.assertEqual(on_disk - {"manifest.json"}, set(self.manifest["files"]))
-        text = (self.site / "manifest.json").read_text()
+        text = (self.site / "manifest.json").read_text(encoding="utf-8")
         self.assertNotIn(str(self.root), text)
         self.assertEqual(self.manifest["bars_percent"], [0, 100])
 
@@ -60,7 +60,7 @@ class LabStaticTests(unittest.TestCase):
             self.assertNotIn("later_gps", text)
 
     def test_page_keeps_the_fixed_event_and_default(self):
-        html = (self.site / "index.html").read_text()
+        html = (self.site / "index.html").read_text(encoding="utf-8")
         self.assertIn('data-static="1"', html)
         part = read(self.site / "lab-data/part/3-8.json.gz")
         self.assertEqual(len(part["arrivals"]), 101)
