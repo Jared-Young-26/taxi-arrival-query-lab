@@ -2,7 +2,7 @@
 //
 //   node design/dispatch-board/render.cjs [deck.html] [out.pdf] [pngDir]
 //
-// Defaults: reports/final/deck/slides.html -> outputs/TAXI_ARRIVAL_SLIDES_QUERYLAB.pdf (outputs/ is gitignored).
+// Defaults: reports/final/slides/slides.html -> outputs/TAXI_ARRIVAL_SLIDES_QUERYLAB.pdf (outputs/ is gitignored).
 // Needs Node 18+ and Playwright with Chromium (npm i playwright && npx playwright install chromium).
 // Exits non-zero if any slide's content spills off its page, so a text edit cannot silently clip.
 const { chromium } = require('playwright');
@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 (async () => {
-  const deck = path.resolve(process.argv[2] || 'reports/final/deck/slides.html');
+  const deck = path.resolve(process.argv[2] || 'reports/final/slides/slides.html');
   const out = path.resolve(process.argv[3] || 'outputs/TAXI_ARRIVAL_SLIDES_QUERYLAB.pdf');
   const pngDir = process.argv[4] ? path.resolve(process.argv[4]) : null;
   fs.mkdirSync(path.dirname(out), { recursive: true });

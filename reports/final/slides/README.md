@@ -4,7 +4,7 @@
 
 - Edit the text in `slides.html`. Each `<section class="slide">` is one page.
 - Render: `node design/dispatch-board/render.cjs` (from the repo root) writes `outputs/TAXI_ARRIVAL_SLIDES_QUERYLAB.pdf`. It fails if a slide overflows or an image is missing.
-- Check: `node --test tests/slide_deck.test.cjs` confirms that every number in `../slides.tex` still appears here.
+- Check: `node --test tests/slide_deck.test.cjs` confirms that every number in `slides.tex` (next to this file) still appears here.
 
 Figures in `img/`:
 

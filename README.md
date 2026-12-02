@@ -4,6 +4,20 @@
 
 Given the GPS path observed so far, a supplied destination and matching historical weather, estimate the chance of arrival before a deadline. Store and query those evolving probability records, then measure reliability across cities/trip lengths and the cost of keeping answers current.
 
+## Working on this repo: teammates and AI agents
+
+- **AI coding agents** (Claude Code, Codex, Copilot, Cursor…): read [AGENTS.md](AGENTS.md) first. It has the repo map, entry points, tests and the invariants that must never change. `CLAUDE.md` points there too.
+- **Writing the report or slides:** everything is in [reports/final/](reports/final/README.md). The [contributor guide](reports/final/README.md) covers where each part lives, how to build the PDFs (pdfLaTeX/tectonic, Overleaf, and `render.cjs` for the HTML deck), how to keep numbers in sync with the evidence, and the branch/pull request workflow.
+- **Slide design system:** [design/dispatch-board/](design/dispatch-board/README.md) (tokens, components, starter deck, writing rules).
+- **Code and experiments:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [setup guide](docs/SETUP.md).
+
+| Deliverable | Source | Build |
+|---|---|---|
+| Written report | `reports/final/report/main.tex` (+ `results.tex`, `references.tex`) | `cd reports/final/report && pdflatex main.tex` (run twice) |
+| Class presentation | `reports/final/slides/slides.html` | `node design/dispatch-board/render.cjs` → `outputs/TAXI_ARRIVAL_SLIDES_QUERYLAB.pdf` |
+| LaTeX slides (same numbers) | `reports/final/slides/slides.tex` | `cd reports/final/slides && pdflatex slides.tex` |
+| Query Lab | `src/taxi_arrival/`, `app/` | `./run.sh` / `.\run.ps1` |
+
 ## Read first
 
 1. [The executed notebook, readable HTML](docs/FINAL_PROJECT_NOTEBOOK.html): begins with the plain-language explanation and contains all saved figures/code/results. Download/open the HTML locally; GitHub's file view shows its source.
@@ -38,7 +52,7 @@ It creates `.venv`, installs `requirements.txt`, verifies (or downloads) the SHA
 | `--raw` | Also restore the raw trajectory archives |
 | `--no-serve`, `--port N`, `--open` | Build only; choose the port; open a browser |
 
-The data release is private while the repository is. If no download route works (GitHub CLI signed in, GitHub REST, or an anonymous public download), the script stops before building and prints what to do. Details: [setup guide](docs/SETUP.md#0-one-command-setup).
+If no download route works (GitHub CLI signed in, GitHub REST, or an anonymous public download), the script stops before building and prints what to do. Details: [setup guide](docs/SETUP.md#0-one-command-setup).
 
 ## Get running step by step — Python 3.12
 
@@ -81,7 +95,7 @@ The [fixture contract](docs/DATA_CONTRACT.md#recorded-fixture) shows the expecte
 - All 62 survey-compatible references and the 14 additional methodological PDFs collected for this investigation. The original shared survey paper library is separately maintained; its bibliography entries are here.
 - Raw core trajectory inputs are available through `python scripts/fetch_data.py --bundle raw`; use `--bundle all` for both raw and evidence.
 
-Large data/models are **not Git objects**. They are pinned private release assets, with file sizes and SHA256 values in [data/manifest.json](data/manifest.json). All baseline inputs are already present in the owner's local checkout; teammates restore them with the same command. Original acquisition manifests/URLs remain in `data/`.
+Large data/models are **not Git objects**. They are pinned GitHub release assets, with file sizes and SHA256 values in [data/manifest.json](data/manifest.json). All baseline inputs are already present in the owner's local checkout; teammates restore them with the same command. Original acquisition manifests/URLs remain in `data/`.
 
 ## Repository map
 
@@ -95,7 +109,10 @@ Large data/models are **not Git objects**. They are pinned private release asset
 | `data/` | Tracked manifests/guides; ignored local raw and qualified data |
 | `outputs/` | Ignored reproducible prediction/model/cache artifacts |
 | `experiments/` | Versioned experiment designs, not large generated results |
-| `reports/` | Supporting findings and final-report workspace |
+| `reports/final/` | Final report (`report/`), class deck and LaTeX slides (`slides/`), shared figures; see its [guide](reports/final/README.md) |
+| `reports/` | Supporting findings; `reports/history/` keeps superseded write-ups |
+| `design/dispatch-board/` | Slide design system shared with the Query Lab look |
+| `tests/` | Python and Node tests, including the report/slides number-sync checks |
 | `references/` | Bibliography, source register and collected methods papers |
 | `research/legacy/` | Historical adapter/training implementation references; not the default entry point |
 
@@ -105,4 +122,4 @@ The foundation is an exploratory historical benchmark. Every current city releas
 
 Next: expand shared city/context loaders, run the [frozen exploratory transformer calibration protocol](experiments/transformer-local-calibration-v1.md), extend SQLite to an evolving replay clock, and implement Query Lab. The notebook's existing local-calibration evidence comes from the earlier tree experiment. Spatial/CBAM/U-Net/RL experiments are supporting evidence outside the core app.
 
-This private course repository has no public software license selected yet. Dataset/paper rights remain with their respective sources; the manifests preserve attribution rather than granting new redistribution rights.
+No software license has been selected for this course repository yet. Dataset/paper rights remain with their respective sources; the manifests preserve attribution rather than granting new redistribution rights.

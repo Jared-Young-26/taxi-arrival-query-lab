@@ -1,6 +1,6 @@
 # Working together
 
-1. Accept the private repo invitation, clone it and follow [setup](docs/SETUP.md).
+1. Accept the collaborator invitation (needed to push branches), clone the repo and follow [setup](docs/SETUP.md). Report and slides work has its own guide: [reports/final/README.md](reports/final/README.md). AI coding agents start with [AGENTS.md](AGENTS.md).
 2. Start from current `main`; create a branch such as `feature/local-calibration`, `feature/query-lab`, or `docs/data-contract`.
 3. Keep each pull request focused. Explain what changed, the notebook/evidence it relies on, and which limitations remain.
 4. Request another teammate's review before merging. Branch protection is not automatically enabled; review is the initial team convention.

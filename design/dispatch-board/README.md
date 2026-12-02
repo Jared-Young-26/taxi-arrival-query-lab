@@ -9,7 +9,7 @@ The visual language of the Taxi Arrival Query Lab, packaged for slides and other
 | `starter.html` | A six-slide starter deck that shows every component. Copy it to begin a new deck. |
 | `render.cjs` | Renders a deck to PDF (and optional PNGs) with Playwright and Chromium. It fails if an image is missing or a slide overflows. |
 
-The class presentation built with it is `reports/final/deck/slides.html`.
+The class presentation built with it is `reports/final/slides/slides.html`.
 
 ## Render
 
@@ -67,6 +67,6 @@ The app still keeps its own copy of these values, because its build embeds CSS v
 
 - One idea per slide, and a title written as a sentence. Every slide ends with a takeaway bar.
 - Put a "Say it simply" box on any slide with math or jargon.
-- Copy numbers from the evidence (`reports/final/*.tex`, notebook, experiment tables). Do not round them differently from the report.
+- Copy numbers from the evidence (`reports/final/report/*.tex`, `reports/final/slides/slides.tex`, notebook, experiment tables). Do not round them differently from the report.
 - Keep raw deadline probabilities, adjusted (calibrated) fixed-event probabilities and nominal intervals visibly distinct. Label exploratory results as exploratory.
 - Name the colors in a legend on the slide. Do not rely on the chart alone.

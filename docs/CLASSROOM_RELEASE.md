@@ -70,16 +70,14 @@ sources. The project owner approved publishing it; the source attributions in `d
 
 The November 23 Chrome rehearsal exercised the actual UI at 3, 5 and 8 minutes, the delayed outcome reveal, reset, the Chengdu deadline switch, the probability math pane, and the offline fallback. A live browser request also selected 3,198 of 19,730 Xi'an journeys at minute 8 through the local SQLite service. Perform the equipment check on the classroom device before presenting.
 
-The [LaTeX sources](../reports/final/) include the revised Sections 1–4, technical methods, visual walkthrough, linked experiments, conclusions, references, and the slide deck. Extract approved notebook figures before compiling:
+The [LaTeX sources](../reports/final/) include the revised Sections 1–4, technical methods, visual walkthrough, linked experiments, conclusions, references, and the slide deck. The report is in `reports/final/report/` and the LaTeX deck in `reports/final/slides/`. Both compile from a clean clone: the three approved notebook figures they include are committed under `reports/final/figures/approved/`, and a fresh `python -m taxi_arrival.notebook_figures` extraction in `outputs/approved-figures/` takes precedence when present. The [report and slides guide](../reports/final/README.md) has the full workflow.
 
 ```sh
-python -m taxi_arrival.notebook_figures
-cd reports/final
-tectonic main.tex
-tectonic slides.tex
+cd reports/final/report && tectonic main.tex
+cd ../slides && tectonic slides.tex
 ```
 
-The class presentation deck is [`reports/final/deck/slides.html`](../reports/final/deck/slides.html). It uses the Query Lab's dispatch-board style from [`design/dispatch-board/`](../design/dispatch-board/README.md) and covers background, how the system is built, the math, the results and a wrap-up in plain language. Render it to a 16:9 PDF with Node and Playwright (the PDF lands in the gitignored `outputs/`):
+The class presentation deck is [`reports/final/slides/slides.html`](../reports/final/slides/slides.html). It uses the Query Lab's dispatch-board style from [`design/dispatch-board/`](../design/dispatch-board/README.md) and covers background, how the system is built, the math, the results and a wrap-up in plain language. Render it to a 16:9 PDF with Node and Playwright (the PDF lands in the gitignored `outputs/`):
 
 ```sh
 node design/dispatch-board/render.cjs
