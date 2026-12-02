@@ -1,5 +1,22 @@
 # Setup and reproduction
 
+## 0. One-command setup
+
+`./run.sh` (macOS/Linux) or `.\run.ps1` (Windows) runs `scripts/lab.py` with Python 3.12. It does the steps in sections 1 to 3 for you, skipping any whose result is already present and valid:
+
+1. **Environment.** Creates `.venv` and installs `requirements.txt`. A stamp file records the requirements hash, so reruns skip the install.
+2. **Evidence.** Runs `scripts/fetch_data.py --bundle evidence`, which first checks all 29 files against `data/manifest.json` and downloads only if one is missing. Download routes, in order: a `--from-dir` folder, a ZIP already in `.cache/downloads/`, `gh release download`, the GitHub REST asset endpoint through `gh api`, and an anonymous HTTPS download (public releases only). Each archive and member is SHA256-checked before extraction, and a changed local file is never overwritten. If every route fails, it exits with code 3 and prints instructions.
+3. **Lab database.** Builds `outputs/lab.db` with `--inference` unless the existing file already has the code's schema version, the manifest's release tag and the frozen-model reissue.
+4. **Offline pages.** Builds `outputs/query-lab.html` and `outputs/query-lab-classroom.html` with `--verify-inference`, if missing.
+5. **Baseline guard.** Queries `lab.db`, and the new `outputs/query-lab.json` receipt when the pages were built, for all 12 city/checkpoint cohorts at 80% and start + 13 minutes, and stops if any eligible or selected count differs from `experiments/results/query-lab-verification.json`.
+6. **Server.** Starts `taxi_arrival.lab_server` on 127.0.0.1:8010.
+
+Subprocesses run with `PYTHONPATH=src`, so this checkout's code wins over a stale editable install from another folder.
+
+`--retrain` is the only option that trains anything. It runs `taxi_arrival.transformer_weather` and `taxi_arrival.calibration.reliability_v2` into `outputs/retrain/`, which the lab database does not read, then re-verifies the evidence hashes. Its results are exploratory and need comparing with `experiments/results/eta-reliability-v2/` before they are cited. The lab's weather-on/off panel reads `outputs/transformer-weather-v2-final/`, which is not in the pinned release; without it that panel is empty and the script says so.
+
+Run `./run.sh --help` for every option.
+
 ## 1. Access and clone
 
 The repository and data release are private. Accept the owner's invitation, install Python 3.12, Git and GitHub CLI, then:
