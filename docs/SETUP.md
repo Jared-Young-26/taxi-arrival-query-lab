@@ -19,7 +19,7 @@ Run `./run.sh --help` for every option.
 
 ## 1. Access and clone
 
-The repository and data release are private. Accept the owner's invitation, install Python 3.12, Git and GitHub CLI, then:
+The repository and its data release are public; pushing branches needs a collaborator invitation from the owner. Install Python 3.12, Git and GitHub CLI, then:
 
 ```bash
 gh auth login

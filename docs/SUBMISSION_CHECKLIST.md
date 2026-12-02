@@ -18,7 +18,7 @@ What still needs a person before the final upload. Nothing here is closed until 
 | --- | --- | --- | --- |
 | Presentation slot and format | #15 | Date, time, length and whether a live demo is allowed | Canvas or announcement |
 | Classroom device check | #15 | Open the offline page on the actual projector or laptop | A note of device, browser and result |
-| Final build | #13 | Build from a clean `main` and run the checks in [REHEARSAL.md](REHEARSAL.md). Then compile `reports/final/main.tex` and `slides.tex`, either with tectonic or by uploading `python scripts/overleaf_bundle.py` output to Overleaf. Both sources compile cleanly with pdfLaTeX (TeX Live 2023) | PDFs built from the recorded commit |
+| Final build | #13 | Build from a clean `main` and run the checks in [REHEARSAL.md](REHEARSAL.md). Then compile `reports/final/report/main.tex` and `reports/final/slides/slides.tex` (see [reports/final/README.md](../reports/final/README.md)), either with tectonic or pdflatex or by uploading `python scripts/overleaf_bundle.py` output to Overleaf. Both sources compile cleanly with pdfLaTeX (TeX Live 2023) | PDFs built from the recorded commit |
 | Q&A and outsider test | #15 | Rehearse from [QA.md](QA.md). Run [OUTSIDER_TEST.md](OUTSIDER_TEST.md) with one non-CS listener | Their five answers, written down |
 | Fallback video | #15 | `node scripts/record_fallback.cjs outputs/query-lab-classroom.html outputs/fallback` on the final build, then copy it to a USB stick and OneDrive | `fallback.webm` plays on the classroom device |
 | Package | #13 | `python scripts/package_classroom.py --report … --slides … --notebook-html …` | ZIP with its SHA-256 recorded |

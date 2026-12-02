@@ -6,7 +6,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const root = path.resolve(__dirname, "..");
-const deckPath = path.join(root, "reports/final/deck/slides.html");
+const deckPath = path.join(root, "reports/final/slides/slides.html");
 const deck = fs.readFileSync(deckPath, "utf8");
 
 test("deck stylesheets and images resolve", () => {
@@ -19,7 +19,7 @@ test("deck stylesheets and images resolve", () => {
 });
 
 test("every number in slides.tex appears in the HTML deck", () => {
-  const tex = fs.readFileSync(path.join(root, "reports/final/slides.tex"), "utf8")
+  const tex = fs.readFileSync(path.join(root, "reports/final/slides/slides.tex"), "utf8")
     .split("\\begin{document}")[1]
     .replace(/\\(?:vspace\*?|hspace|fontsize)\{[^}]*\}(?:\{[^}]*\})?/g, " ")  // layout lengths
     .replace(/\[[^\]]*(?:in|linewidth)\]/g, " ")                               // [height=3.3in]
