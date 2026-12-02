@@ -34,6 +34,38 @@ The four-city builder aligns all 99,042 saved states to their atom arrays. It ve
 5. Compare three displayed trips under the count query. The sum of their marginal probabilities is the expected count. Explain the independent-world assumption, then read the bounds for all or any arrivals.
 6. Open the reliability evidence and show the empty Chengdu long group, Xi'an interval coverage and width, and the freshness benchmark. The older tree, history, spatial and learned-refresh experiments retain their original cohorts and scope.
 
+## Static lab for GitHub Pages
+
+The database-backed lab can be exported as a static site that needs no Python, server or setup at the
+presentation. Build the lab database first, then export and check it against the live API:
+
+```sh
+python -m taxi_arrival.lab_db build --inference
+python -m taxi_arrival.lab_static                 # outputs/lab-site/ and outputs/lab-static-parity.json
+node --test tests/lab_static.test.cjs             # every recorded request matches the live Api
+python -m http.server -d outputs/lab-site 8020    # optional local look at http://127.0.0.1:8020
+```
+
+`lab_static` asks the same `Api` the lab server uses for every answer and writes them as compressed JSON under
+`lab-data/`. The page is the lab server's page plus `app/lab_static.js`, which answers its `/api/...` requests
+from those files. Bars are stored for every whole percent (the sliders' steps), raw grid deadlines for every
+whole minute from 9 to 30, and each journey's replay, outcome, weather, attention and what-ifs in hash
+buckets. Outcomes stay in their own files and are read only when the page asks what happened. The fixed
+start-plus-13-minute event and the 80% default are unchanged. `manifest.json` records the source commit, the
+lab database hash and every file's SHA-256.
+
+Publish the folder on the `gh-pages` branch, which holds only the built site, then choose
+**Settings → Pages → Deploy from a branch → gh-pages / (root)**:
+
+```sh
+git worktree add --orphan -b gh-pages ../taxi-pages      # first time only
+cp -r outputs/lab-site/. ../taxi-pages/
+cd ../taxi-pages && git add -A && git commit -m "Static lab from <commit>" && git push -u origin gh-pages
+```
+
+The published site contains GPS prefixes, forecasts and recorded outcomes derived from all four trajectory
+sources. The project owner approved publishing it; the source attributions in `data/` still apply.
+
 ## Report and slides
 
 The November 23 Chrome rehearsal exercised the actual UI at 3, 5 and 8 minutes, the delayed outcome reveal, reset, the Chengdu deadline switch, the probability math pane, and the offline fallback. A live browser request also selected 3,198 of 19,730 Xi'an journeys at minute 8 through the local SQLite service. Perform the equipment check on the classroom device before presenting.
