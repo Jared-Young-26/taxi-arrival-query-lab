@@ -21,7 +21,7 @@ Open a pull request on GitHub. Keep generated data, environments, credentials an
 
 The approved notebook is the baseline narrative. Preserve issued forecasts and distinguish baseline reproduction from new experiments. Record fitting/calibration/evaluation roles, dates, seeds and data hashes for new work. An already examined city is not an untouched holdout.
 
-Update the [roadmap](docs/ROADMAP.md) when a milestone or demo plan changes, the [forecast contract](docs/DATA_CONTRACT.md) when interfaces change, and the [decision log](docs/DECISIONS.md) when experiment scope changes. Include the validating run or result reference in the same pull request.
+Update the [forecast contract](docs/DATA_CONTRACT.md) when interfaces change, and the [decision log](docs/DECISIONS.md) when experiment scope changes. Include the validating run or result reference in the same pull request.
 
 ## Adding teammates
 

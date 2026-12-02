@@ -97,7 +97,7 @@ python scripts/package_classroom.py --report path/to/main.pdf --slides path/to/s
 
 The output ZIP contains the report and deck, both offline demos, the companion reading copy, sources, and an outcome-free derived dataset of all 99,042 issued states. Original provider archives are restored separately through the pinned manifest subject to their source terms.
 
-To include the optional research build, generate it with the [ETA follow-up commands](../experiments/results/eta-reliability-v2/README.md) and `--verify-inference`, then supply `--research-demo outputs/query-lab-research.html` to the package command. The packager verifies the research build's receipt and version. The screenshots under `reports/final/figures/` are captures of the running app during browser rehearsal. The [bounded extension plan](DEMO_ENHANCEMENTS.md) lists the questions, scope, and evidence requirements for future visuals.
+To include the optional research build, generate it with the [ETA follow-up commands](../experiments/results/eta-reliability-v2/README.md) and `--verify-inference`, then supply `--research-demo outputs/query-lab-research.html` to the package command. The packager verifies the research build's receipt and version. The screenshots under `reports/final/figures/` are captures of the running app during browser rehearsal.
 
 ## Workstream verification
 
