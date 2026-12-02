@@ -47,6 +47,15 @@ tectonic main.tex
 tectonic slides.tex
 ```
 
+The class presentation deck is [`reports/final/deck/slides.html`](../reports/final/deck/slides.html). It uses the Query Lab's dispatch-board style from [`design/dispatch-board/`](../design/dispatch-board/README.md) and covers background, how the system is built, the math, the results and a wrap-up in plain language. Render it to a 16:9 PDF with Node and Playwright (the PDF lands in the gitignored `outputs/`):
+
+```sh
+node design/dispatch-board/render.cjs
+node --test tests/slide_deck.test.cjs   # stylesheets and images resolve; every number in slides.tex appears in the deck
+```
+
+`slides.tex` stays as the LaTeX record of the same numbers.
+
 The presentation browser rehearsal and Canvas upload use the final extracted package. Confirm the group presentation slot and package size in the course's announcement. Check source terms before transferring original trajectory archives. The source [manifest](../data/manifest.json) and [restoration instructions](SETUP.md) identify exact release assets and hashes.
 
 Package from the repository checkout after rendering the report, slides, and the companion notebook HTML:

@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trustworthy Taxi Arrival Queries Across Cities</title>
+<!--
+  Taxi Arrival Query Lab: class slides in the app's "dispatch board" style.
+  Styles: design/dispatch-board/tokens.css + slides.css (see that folder's README for components).
+  Every number is taken from reports/final/slides.tex and reports/final/main.tex at main 6529354.
+  Render: node reports/final/deck/render.cjs  ->  reports/final/deck/TAXI_ARRIVAL_SLIDES_QUERYLAB.pdf
+  Edit text right here; each <section class="slide"> is one page.
+-->
+<link rel="stylesheet" href="../../../design/dispatch-board/tokens.css">
+<link rel="stylesheet" href="../../../design/dispatch-board/slides.css">
+</head>
+<body>
+
+<!-- 1 · Title -->
+<section class="slide">
+  <div class="hero">
+    <div class="course">CS 63018/73018 · Probabilistic Data Management · Kent State University</div>
+    <h1>Trustworthy Taxi Arrival<br>Queries Across Cities</h1>
+    <p class="q">Which journeys have at least an 80% chance of arriving by minute 13?</p>
+    <div class="pills"><span>Background</span><span>Building it</span><span>The math</span><span>Did it work?</span><span>Wrap-up</span></div>
+    <div class="who"><strong>Jared Young, Jaya Prakash, Brandon Sainiak</strong><br>Kent State University · Fall 2026</div>
+  </div>
+  <div class="pageno">1</div>
+</section>
+
+<!-- 2 · Background: one guess is not enough -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">1 Background</li><li>2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Start here</div><h1 class="title">“Your taxi is 10 minutes away” is not enough</h1></div>
+    <p class="lede">If you have to be somewhere by a deadline, you need to know <strong>how likely</strong> you are to make it, not just one guess.</p>
+    <div class="cols-2 grow">
+      <div class="card col">
+        <h3>Forecast A · average 10 minutes</h3>
+        <div class="row"><div class="soft" style="flex:1"><div class="label">Half the time</div><div class="big num">8 min</div></div>
+          <div class="soft" style="flex:1"><div class="label">Half the time</div><div class="big num">12 min</div></div></div>
+        <div class="line"><i style="left:40%"></i><i style="left:60%"></i><b style="left:60%">deadline 12 min</b><s>0</s><s style="left:100%">20 min</s></div>
+        <p>Chance of arriving within <strong>12 minutes</strong>: <span class="badge in">1 (both times make it)</span></p>
+      </div>
+      <div class="card col">
+        <h3>Forecast B · average 10 minutes</h3>
+        <div class="row"><div class="soft" style="flex:1"><div class="label">Half the time</div><div class="big num">2 min</div></div>
+          <div class="soft" style="flex:1"><div class="label">Half the time</div><div class="big num">18 min</div></div></div>
+        <div class="line"><i style="left:10%"></i><i class="late" style="left:90%"></i><b style="left:60%">deadline 12 min</b><s>0</s><s style="left:100%">20 min</s></div>
+        <p>Chance of arriving within <strong>12 minutes</strong>: <span class="badge out">0.5 (a coin flip)</span></p>
+      </div>
+    </div>
+    <div class="kid"><b>Say it simply</b>Both forecasts say “10 minutes on average,” but only one gets you there on time for sure. So we keep the whole spread of possible times, not just the average.</div>
+  </div>
+  <div class="takeaway">A database that only stores the average cannot tell these two taxis apart.</div>
+  <div class="pageno">2</div>
+</section>
+
+<!-- 3 · Background: the question -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">1 Background</li><li>2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The question</div><h1 class="title">When a database says “at least 80% likely,” can you believe it?</h1></div>
+    <div class="sql">SELECT trip WHERE P(arrive by pickup + 13 min) ≥ 80%</div>
+    <p class="lede">The database keeps a taxi when it is <strong>at least 80% likely</strong> to arrive within <strong>13 minutes of pickup</strong>. We look at this from three sides.</p>
+    <div class="cols-3 grow">
+      <div class="card col"><h3>1 · One taxi</h3><p>How GPS dots become a probability, and how an exact threshold query turns it into <span class="badge in">in</span> or <span class="badge out">out</span>.</p></div>
+      <div class="card col"><h3>2 · All taxis</h3><p>When the database promises about <strong>92%</strong>, how many of the kept taxis actually arrive on time?</p></div>
+      <div class="card col"><h3>3 · Why</h3><p>Which city the model learned from, how long we watched the trip, and how fresh the stored answer is.</p></div>
+    </div>
+  </div>
+  <div class="takeaway">The query is exact. Whether the probability is honest has to be measured separately.</div>
+  <div class="pageno">3</div>
+</section>
+
+<!-- 4 · Background: words -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">1 Background</li><li>2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Six words for the whole talk</div><h1 class="title">The vocabulary, in plain English</h1></div>
+    <div class="cols-3 grow" style="grid-template-rows: 1fr 1fr;">
+      <div class="card"><h3>Checkpoint</h3><p>The moment we make a forecast: <strong>3, 5 or 8 minutes</strong> after pickup. We only use what we have seen up to then.</p></div>
+      <div class="card"><h3>Deadline</h3><p>Always <strong>pickup + 13 minutes</strong>. It never moves, so the time left shrinks as the trip goes on.</p></div>
+      <div class="card"><h3>Bar (threshold)</h3><p>The minimum chance needed to be kept. Our classroom default is <strong>80%</strong>.</p></div>
+      <div class="card"><h3>Raw chance</h3><p>The model’s own probability of beating the deadline: add up its guesses that land in time.</p></div>
+      <div class="card"><h3>Adjusted chance</h3><p>The raw chance passed through a correction curve (calibration) learned from past trips in other cities, for the fixed 13-minute deadline only.</p></div>
+      <div class="card"><h3>Kept</h3><p>A taxi whose chance is at or above the bar. The query returns the list of kept taxis.</p></div>
+    </div>
+  </div>
+  <div class="takeaway">Checkpoint, deadline, bar, raw chance, adjusted chance, kept. That is the whole story.</div>
+  <div class="pageno">4</div>
+</section>
+
+<!-- 5 · Background: data -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">1 Background</li><li>2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The data</div><h1 class="title">Real taxi trips from four cities, replayed like a recording</h1></div>
+    <div class="row grow">
+      <div class="col" style="width:46%">
+        <div class="card" style="padding:6px 8px">
+          <table style="font-size:.92rem">
+            <thead><tr><th>City</th><th>Historical period</th><th class="r">Paired journeys</th></tr></thead>
+            <tbody>
+              <tr><td>Porto</td><td>January 2014</td><td class="r">6,417</td></tr>
+              <tr><td>San Francisco</td><td>May–June 2008</td><td class="r">6,758</td></tr>
+              <tr><td>Chengdu</td><td>August 2014 pilot</td><td class="r">109</td></tr>
+              <tr class="focus"><td>Xi’an</td><td>September–October 2018</td><td class="r">19,730</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:.95rem">Four sources, four different calendars. The model receives GPS through minute 3, 5 or 8, a supplied endpoint (where the trip ended), and own-hour historical weather.</p>
+        <div class="kid" style="font-size:.92rem"><b>Say it simply</b>These are old, finished trips. We pretend we are watching live and only peek at the ending after the forecast is made.</div>
+      </div>
+      <div class="fig grow"><img src="img/city-maps.png" alt="First three minutes of 120 journeys in each of Porto, San Francisco, Chengdu and Xi'an"></div>
+    </div>
+  </div>
+  <div class="takeaway">33,014 journeys × 3 checkpoints give 99,042 issued checkpoint states.</div>
+  <div class="pageno">5</div>
+</section>
+
+<!-- 6 · Building it: pipeline -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="on">2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">How the system works</div><h1 class="title">From GPS dots to “in” or “out” in five steps</h1></div>
+    <p class="lede">The same five steps run for every taxi at every checkpoint. The Query Lab shows each one.</p>
+    <ol class="stages grow">
+      <li class="stage"><div class="stage-name"><small>A</small>GPS fixes</div><div class="stage-value">Where it has been</div><p>The recorded positions up to the checkpoint, sampled once a minute.</p></li>
+      <li class="stage"><div class="stage-name"><small>B</small>What it reads</div><div class="stage-value">One row per minute</div><p>Distance along and across the line to the drop-off, distance to go, speed, fix age and time, plus clock and weather context.</p></li>
+      <li class="stage"><div class="stage-name"><small>C</small>Transformer</div><div class="stage-value">13 guesses</div><p>A small sequence model outputs 13 possible amounts of time left, each with a weight.</p></li>
+      <li class="stage"><div class="stage-name"><small>D</small>Calibration</div><div class="stage-value">Adjust</div><p>For the fixed 13-minute deadline, a correction curve maps the raw chance to an adjusted chance.</p></li>
+      <li class="stage"><div class="stage-name"><small>E</small>Query</div><div class="stage-value"><span class="yes">In</span> / <span class="no">Out</span></div><p>Compare the chance with the 80% bar. Keep the taxi if it is at or above.</p></li>
+    </ol>
+    <div class="kid"><b>Say it simply</b>Look at where the taxi has been, make 13 guesses about how long is left, see how many guesses beat the deadline, and keep the taxi if enough of them do.</div>
+  </div>
+  <div class="takeaway">Steps A–C make the forecast. Steps D–E are the database question.</div>
+  <div class="pageno">6</div>
+</section>
+
+<!-- 7 · Building it: no peeking -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="on">2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Fair testing</div><h1 class="title">The no-peeking rules</h1></div>
+    <ol class="points grow" style="max-width: 1080px">
+      <li><div><strong>Only the past.</strong><span>At minute 3, 5 or 8 the model sees GPS recorded at or before that moment. Later GPS and the arrival time are used only to score the forecast afterwards.</span></div></li>
+      <li><div><strong>The drop-off point is given.</strong><span>We supply the recorded endpoint as the destination. We predict time left, not the future route.</span></div></li>
+      <li><div><strong>Whole trips stay together.</strong><span>All checkpoints of one journey stay in the same fitting, calibration or evaluation group.</span></div></li>
+      <li><div><strong>A city the model never trained on.</strong><span>The frozen classroom model learned from the other cities. Xi’an is its held-out city, so Xi’an is the fairest test of a new place.</span></div></li>
+      <li><div><strong>The ending is revealed last.</strong><span>In the lab, the real arrival appears only after an explicit reveal.</span></div></li>
+    </ol>
+  </div>
+  <div class="takeaway">The forecast never sees the answer it is graded on.</div>
+  <div class="pageno">7</div>
+</section>
+
+<!-- 8 · Building it: database -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="on">2 Building it</li><li>3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The database</div><h1 class="title">Each forecast is stored as an uncertain record</h1></div>
+    <div class="row grow">
+      <div class="col" style="width:52%">
+        <div class="card col">
+          <h3>One stored forecast (SQLite)</h3>
+          <p>Journey · forecast version · issue time · 13 possible remaining times with their weights · the calibration version that applies.</p>
+          <div class="soft"><div class="label">Direct answer</div><p>Add the weights of the stored times inside the deadline, then adjust and compare with the bar.</p></div>
+          <div class="soft"><div class="label">Cached answer</div><p>Read a saved adjusted chance for the fixed 13-minute event, after checking its version and clock.</p></div>
+        </div>
+      </div>
+      <div class="col grow">
+        <div class="card col">
+          <h3>Checked, not assumed</h3>
+          <p>The app build compares the kept IDs with SQLite in every city and checkpoint. Direct atom sums and cached values agree for identical active versions.</p>
+          <p>The live SQLite view returns <strong>3,198 of 19,730</strong> Xi’an trips at minute 8.</p>
+        </div>
+        <div class="kid"><b>Say it simply</b>Think of a spreadsheet where each taxi has 13 rows of “maybe this many minutes left, with this weight.” The question adds up the right rows.</div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">Exact arithmetic on the stored forecast. Whether that forecast is honest is the next question.</div>
+  <div class="pageno">8</div>
+</section>
+
+<!-- 9 · Math: 13 weighted guesses -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="on">3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The math, part 1</div><h1 class="title">The deadline probability is a sum of masses</h1></div>
+    <p class="lede">The model gives <strong>13 ordered guesses</strong> of time left (“atoms”). Each guess has a weight, and the weights add up to 100%.</p>
+    <div class="col">
+      <div class="label">The 13 weights, from the shortest guess to the longest</div>
+      <div class="atoms">
+        <div class="t" style="flex:3.5">3.5</div><div class="t" style="flex:4">4</div><div class="t" style="flex:7.5">7.5</div>
+        <div style="flex:10">10</div><div style="flex:10">10</div><div style="flex:10">10</div><div style="flex:10">10</div><div style="flex:10">10</div><div style="flex:10">10</div><div style="flex:10">10</div>
+        <div class="t" style="flex:7.5">7.5</div><div class="t" style="flex:4">4</div><div class="t" style="flex:3.5">3.5</div>
+      </div>
+      <p class="small">3.5, 4 and 7.5% in each tail and 10% for each of the middle seven. The spacing between neighboring quantile midpoints sets the weights, so the total mass is one.</p>
+    </div>
+    <div class="row">
+      <div class="equation" style="flex:1.15">F(d) = Σ<sub>j=1..13</sub> w<sub>j</sub> · 1[ t<sub>j</sub> ≤ d ]<br><span class="c">add the weight w of every guess t that is at or below the time left d</span></div>
+      <div class="kid" style="flex:1"><b>Say it simply</b>Picture 13 marbles labeled with times. Some are heavier. Put every marble whose time fits before the deadline on a scale. The share of the weight on the scale is the chance.</div>
+    </div>
+  </div>
+  <div class="takeaway">Include every atom at or below the cutoff. Apply the probability threshold last.</div>
+  <div class="pageno">9</div>
+</section>
+
+<!-- 10 · Math: worked mini example -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="on">3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The math, part 2</div><h1 class="title">A three-guess example you can do by hand</h1></div>
+    <p class="lede">A small forecast with three possible times left. Question: will it arrive <strong>within 10 minutes</strong>, at an <strong>80%</strong> bar?</p>
+    <div class="row grow">
+      <div class="card" style="flex:1.1">
+        <table>
+          <thead><tr><th>Possible time left</th><th class="r">Weight</th><th>Before 10 min?</th></tr></thead>
+          <tbody>
+            <tr><td>5 minutes</td><td class="r">0.25</td><td><span class="badge in">yes, count it</span></td></tr>
+            <tr><td>8 minutes</td><td class="r">0.60</td><td><span class="badge in">yes, count it</span></td></tr>
+            <tr><td>12 minutes</td><td class="r">0.15</td><td><span class="badge out">no</span></td></tr>
+          </tbody>
+        </table>
+        <div class="equation" style="margin-top:14px">F(10) = 0.25 + 0.60 = 0.85 ≥ 0.80 → <span style="color:#7fe0c9">kept</span></div>
+      </div>
+      <div class="col" style="flex:.9">
+        <div class="card"><h3>Rule 1 · on the line counts</h3><p>Arriving exactly at the deadline counts as on time, so a guess equal to the cutoff is included.</p></div>
+        <div class="card"><h3>Rule 2 · bar last</h3><p>First add up the weights. Only then compare the total with the bar. Never drop single guesses because they are small.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">Same arithmetic for every taxi, with 13 guesses instead of 3.</div>
+  <div class="pageno">10</div>
+</section>
+
+<!-- 11 · Math: fixed deadline + three different numbers -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="on">3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The math, part 3</div><h1 class="title">One fixed deadline, shrinking time left</h1></div>
+    <div class="row">
+      <div class="card" style="flex:1; padding:8px 10px">
+        <table>
+          <thead><tr><th>Checkpoint s</th><th class="r">Time left to minute 13</th></tr></thead>
+          <tbody><tr><td>3 min</td><td class="r">10 min</td></tr><tr><td>5 min</td><td class="r">8 min</td></tr><tr><td>8 min</td><td class="r">5 min</td></tr></tbody>
+        </table>
+      </div>
+      <div class="col" style="flex:1.25">
+        <div class="equation">p = g<sub>s</sub>( F(13 − s) )<br><span class="c">raw chance F at the time left, then the checkpoint’s correction curve g</span></div>
+        <p style="font-size:1.02rem">At checkpoint s the fixed deadline leaves 13 − s minutes. Giving each checkpoint a fresh 10 minutes would change the question.</p>
+      </div>
+    </div>
+    <div class="label" style="margin-top:2px">Three different numbers. Do not mix them up.</div>
+    <div class="cols-3 grow">
+      <div class="card"><h3>Raw deadline chance</h3><p>The atom sum F(d). Works for any deadline a user types in.</p></div>
+      <div class="card"><h3>Adjusted (calibrated) chance</h3><p>Checkpoint-specific isotonic calibration for the fixed start-plus-13-minute event only. Fitted on other cities’ calibration journeys.</p></div>
+      <div class="card"><h3>80% interval</h3><p>A range of times that should hold the real time left 80% of the time. That is a different question from the 80% bar.</p></div>
+    </div>
+  </div>
+  <div class="takeaway">Raw mode for any deadline. Adjusted mode for the fixed 13-minute event.</div>
+  <div class="pageno">11</div>
+</section>
+
+<!-- 12 · Math in action: one real taxi -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="on">3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Classroom walkthrough · Recorded Xi’an trip #95741</div><h1 class="title">One real taxi, three checkpoints</h1></div>
+    <div class="row grow">
+      <div class="col" style="flex:1.2">
+        <div class="card" style="padding:6px 8px">
+          <table>
+            <thead><tr><th>Checkpoint</th><th class="r">Time left</th><th class="r">Raw mass</th><th class="r">Adjusted</th><th>At 80%</th></tr></thead>
+            <tbody>
+              <tr><td>3 min</td><td class="r">10 min</td><td class="r">85.00%</td><td class="r">86.30%</td><td><span class="badge in">In</span></td></tr>
+              <tr><td>5 min</td><td class="r">8 min</td><td class="r">55.00%</td><td class="r">64.90%</td><td><span class="badge out">Out</span></td></tr>
+              <tr class="focus"><td>8 min</td><td class="r">5 min</td><td class="r">92.50%</td><td class="r">92.19%</td><td><span class="badge in">In</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:1.05rem">At minute 5 the taxi was stuck and dropped out. By minute 8 it was moving again, almost at the drop-off. Reveal: it arrived at <strong>8 min 7 s</strong>, before the deadline.</p>
+        <p class="small">The adjusted value applies an isotonic map fitted on other cities’ calibration journeys for the fixed 13-minute event.</p>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="fig grow"><img src="img/raw-cdf-95741.png" alt="Raw finite CDF for Xi'an 95741 at minute 8 with the 5-minute remaining deadline"></div>
+        <p class="small">Minute 8: the stair-step adds the 13 weights. At the dashed 5-minute line it has reached 92.5% (raw).</p>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">The answer changed because the data changed. One trip cannot show whether 92% was honest.</div>
+  <div class="pageno">12</div>
+</section>
+
+<!-- 13 · The app -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="on">3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div class="row grow">
+      <div class="fig" style="width:52%; padding:6px"><img src="img/app-minute8.png" alt="Query Lab classroom page at minute 8 of Xi'an trip 95741"></div>
+      <div class="col grow" style="justify-content:center">
+        <div><div class="eyebrow">Live demo</div><h1 class="title">The same taxi in the Query Lab</h1></div>
+        <ol class="points">
+          <li><div><strong>Where the taxi is</strong><span>GPS so far, the fix the model reads each minute, and the drop-off.</span></div></li>
+          <li><div><strong>Chance it arrives on time</strong><span>92.19% at minute 8, against the 80% bar.</span></div></li>
+          <li><div><strong>How the model got it</strong><span>Fixes → rows → 13 guesses → calibration → query.</span></div></li>
+          <li><div><strong>The database query</strong><span>The SQL, the bar slider and the in/out result.</span></div></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">Every slide so far is one panel of this page.</div>
+  <div class="pageno">13</div>
+</section>
+
+<!-- 14 · Math: possible worlds -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="on">3 The math</li><li>4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The math, part 4 · Possible worlds</div><h1 class="title">From one taxi to “how many will arrive?”</h1></div>
+    <p class="lede">Two taxis: <strong>p<sub>1</sub> = 0.8</strong> and <strong>p<sub>2</sub> = 0.7</strong>. How many arrive on time?</p>
+    <div class="row grow">
+      <div class="col" style="flex:1">
+        <div class="equation">E[K] = p<sub>1</sub> + p<sub>2</sub> = 1.5<br>G(z) = (0.2 + 0.8z)(0.3 + 0.7z)</div>
+        <div class="card" style="padding:6px 8px">
+          <table>
+            <thead><tr><th>Arrivals K</th><th class="r">0</th><th class="r">1</th><th class="r">2</th></tr></thead>
+            <tbody><tr><td>Independent worlds</td><td class="r">.06</td><td class="r">.38</td><td class="r">.56</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="card"><h3>If they are independent</h3><p>Treat each taxi like its own coin. Multiply to get each world: both late 0.2 × 0.3, both on time 0.8 × 0.7, and the two one-on-time worlds add up to .38.</p></div>
+        <div class="card"><h3>If they share traffic</h3><p>With only the marginals, P(both) can range from <strong>0.50 to 0.70</strong>. The expected count, 1.5, still follows from the marginals alone.</p></div>
+      </div>
+    </div>
+    <div class="kid"><b>Say it simply</b>The average number that arrive is just the chances added together. Anything more, like “both arrive,” depends on whether the taxis are stuck in the same traffic.</div>
+  </div>
+  <div class="takeaway">Keeping a taxi uses its own chance only. No independence assumption is needed for the query.</div>
+  <div class="pageno">14</div>
+</section>
+
+<!-- 15 · Results: promises -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="done">3 The math</li><li class="on">4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Results · All Xi’an taxis</div><h1 class="title">Did the promises come true?</h1></div>
+    <div class="row" style="align-items:center; justify-content:space-between">
+      <p class="lede" style="max-width:64ch">Xi’an, the city the model never saw. Taxis kept by the 80% query: promised vs arrived on time.</p>
+      <div class="legend"><span style="--sw:#c9bfa9">Promised (sand)</span><span style="--sw:#0f5f59">Arrived on time (green)</span></div>
+    </div>
+    <div class="fig grow"><img src="img/slide-cohort.png" alt="Xi'an kept taxis: promised versus arrived at minutes 3, 5 and 8"></div>
+    <p class="small">Only trips still driving at minute 8 are scored. Even if all 1,793 excluded Xi’an test trips had been kept at minute 3 and arrived on time, the minute-3 gap would still exceed 20 points.</p>
+  </div>
+  <div class="takeaway">Exact arithmetic on overconfident inputs gives an exact, overconfident answer.</div>
+  <div class="pageno">15</div>
+</section>
+
+<!-- 16 · Results: bad luck? -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="done">3 The math</li><li class="on">4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Results · Possible worlds on real data</div><h1 class="title">Could it just be bad luck?</h1></div>
+    <div class="cols-4">
+      <div class="card"><h3>Kept at minute 8</h3><div class="big num">3,198</div><p class="small">Xi’an taxis</p></div>
+      <div class="card"><h3>Expected on time</h3><div class="big num">≈2,958</div><p class="small">E[K], from the promises</p></div>
+      <div class="card"><h3>Actually on time</h3><div class="big num no">≈2,870</div><p class="small">recorded arrivals</p></div>
+      <div class="card"><h3>Shortfall</h3><div class="big num">≈5.9 SD</div><p class="small">standard deviations</p></div>
+    </div>
+    <div class="row">
+      <div class="equation" style="flex:1.1; font-size:1.12rem">Var(K) = Σ p<sub>i</sub>(1 − p<sub>i</sub>) ≤ n·p̄(1 − p̄) ≈ 222<br>SD ≤ about 15 <span class="c">(under independence)</span><br>(2,958 − 2,870) ÷ 15 ≈ 5.9</div>
+      <div class="kid" style="flex:1"><b>Say it simply</b>If each taxi were a fair coin with its promised chance, we would almost never land this far below the expected count. So luck alone does not explain it.</div>
+    </div>
+  </div>
+  <div class="takeaway">Overconfidence, shared traffic, or both. Bad luck alone does not explain it.</div>
+  <div class="pageno">16</div>
+</section>
+
+<!-- 17 · Results: just Xi'an? -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="done">3 The math</li><li class="on">4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Results · Other cities</div><h1 class="title">Is it just Xi’an?</h1></div>
+    <div class="row" style="align-items:center; justify-content:space-between">
+      <p class="lede">Retrain on three cities, test on the fourth. Here Xi’an is the held-out city.</p>
+      <div class="legend"><span style="--sw:#c9bfa9">Promised</span><span style="--sw:#0f5f59">Arrived on time</span></div>
+    </div>
+    <div class="fig grow"><img src="img/slide-transfer-xian.png" alt="Leave-one-city-out: Xi'an held out, promised versus arrived"></div>
+    <div class="card" style="padding:10px 16px"><span class="label" style="margin-right:10px">Minute-3 gap when each city is held out</span>
+      <span style="font-size:1.15rem"><strong>San Francisco 4</strong> · Porto 15 · <strong>Xi’an 31</strong> · Chengdu too few to judge</span></div>
+    <p class="small">Exploratory leave-one-city-out runs, three seeds pooled; these retrained models differ from the frozen classroom model.</p>
+  </div>
+  <div class="takeaway">Which city you test on matters more than which model you pick.</div>
+  <div class="pageno">17</div>
+</section>
+
+<!-- 18 · Results: freshness -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="done">3 The math</li><li class="on">4 Did it work?</li><li>5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Results · Keeping answers fresh</div><h1 class="title">Versioned storage saves work on fresh answers</h1></div>
+    <p class="lede">A minute-by-minute replay: <strong>19,730</strong> Xi’an journeys, <strong>184,245</strong> eligible journey-ticks.</p>
+    <div class="row grow">
+      <div class="card" style="flex:1.35; padding:8px 10px; align-self:start">
+        <table>
+          <thead><tr><th>Refresh policy</th><th class="r">Forecast writes</th><th class="r">Disagreement with fresh</th></tr></thead>
+          <tbody>
+            <tr><td>Bulk each minute</td><td class="r">184,245</td><td class="r">0.00%</td></tr>
+            <tr class="focus"><td>Incremental each minute</td><td class="r">58,722</td><td class="r">0.00%</td></tr>
+            <tr><td>Incremental every two minutes</td><td class="r">58,216</td><td class="r">3.06%</td></tr>
+            <tr><td>Incremental every five minutes</td><td class="r">36,876</td><td class="r">9.96%</td></tr>
+          </tbody>
+        </table>
+        <p class="small" style="margin-top:10px">Direct atom sums and cached values agree for identical active versions.</p>
+      </div>
+      <div class="col" style="flex:1">
+        <div class="card"><h3>Why stale answers differ</h3><p>A cached answer is exact for the forecast it stored. If that forecast is old, it can still give a different decision from a fresh one.</p></div>
+        <div class="kid"><b>Say it simply</b>Only rewrite the forecasts that changed, and do it every minute. Waiting five minutes is like reading this morning’s weather report at night.</div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">Fresh incremental updates cut writes by 68.1% in this replay.</div>
+  <div class="pageno">18</div>
+</section>
+
+<!-- 19 · Wrap-up: what this establishes -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="done">3 The math</li><li class="done">4 Did it work?</li><li class="on">5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Conclusions</div><h1 class="title">What this investigation establishes</h1></div>
+    <ol class="points">
+      <li><div><strong>The query is exact for the stored distribution.</strong></div></li>
+      <li><div><strong>The probability is not automatically honest:</strong> in a new city, early promises were far too high.</div></li>
+      <li><div><strong>Later forecasts are closer to honest.</strong> Weather barely moved them.</div></li>
+      <li><div><strong>Stored answers go stale:</strong> a 5-minute refresh changed about 1 decision in 10.</div></li>
+    </ol>
+    <div class="card grow" style="flex:none"><h3>Limits and next steps</h3><p>All evidence is on historical periods we had already inspected, so it is exploratory. Next: recalibrate on early Xi’an days and test on later ones, then a predeclared test on unseen dates.</p></div>
+  </div>
+  <div class="takeaway">Open the classroom page to trace every inclusion back to its forecast.</div>
+  <div class="pageno">19</div>
+</section>
+
+<!-- 20 · Wrap-up: retell -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="done">1 Background</li><li class="done">2 Building it</li><li class="done">3 The math</li><li class="done">4 Did it work?</li><li class="on">5 Wrap-up</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">The whole talk in five sentences</div><h1 class="title">Retell it to a friend</h1></div>
+    <ol class="points grow">
+      <li><div>We want to know if a taxi will arrive within 13 minutes of pickup, so we need a <strong>chance</strong>, not just a guess.</div></li>
+      <li><div>A model watches the trip so far and makes <strong>13 weighted guesses</strong> of the time left.</div></li>
+      <li><div>The database <strong>adds up the weights</strong> that beat the deadline and keeps taxis at <strong>80% or more</strong>.</div></li>
+      <li><div>That adding-up is exact, but in a new city the early promises (about 92%) <strong>came true far less often</strong> (59% at minute 3).</div></li>
+      <li><div>Updating only the changed forecasts every minute keeps answers fresh with <strong>68.1% fewer writes</strong>.</div></li>
+    </ol>
+  </div>
+  <div class="takeaway">Exact math is not the same as an honest promise. You have to check both.</div>
+  <div class="pageno">20</div>
+</section>
+
+<!-- 21 · Backup divider -->
+<section class="slide">
+  <div class="hero" style="padding-top:200px">
+    <div class="course">Backup</div>
+    <h1 style="font-size:3.6rem">Detail for questions</h1>
+    <p class="q">Minute-8 outcome audit, local adjustment, follow-up experiments.</p>
+  </div>
+  <div class="pageno">21</div>
+</section>
+
+<!-- 22 · Backup: why 80% -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">Backup</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Backup · Threshold sweep</div><h1 class="title">Why 80%? Does a higher bar help?</h1></div>
+    <p class="lede">Same query, bars from 50% to 95%. Xi’an at minute 3.</p>
+    <div class="row grow">
+      <div class="col" style="width:58%">
+        <div class="legend"><span style="--sw:#0f766e">Promised (mean chance of kept taxis)</span><span style="--sw:#c2570c">Arrived on time</span><span style="--sw:#f2b705">80% classroom bar</span></div>
+        <div class="fig grow"><img src="img/slide-sweep-xian-m3.png" alt="Promised versus arrived as the bar moves from 50% to 95%"></div>
+      </div>
+      <div class="col grow">
+        <div class="card"><h3>At 80%</h3><p style="font-size:1.2rem"><strong>5,641</strong> kept, <strong>92%</strong> promised, <strong class="no">59%</strong> arrived.</p></div>
+        <div class="card"><h3>At 95%</h3><p style="font-size:1.2rem"><strong>1,587</strong> kept, <strong>97%</strong> promised, <strong class="no">72%</strong> arrived.</p></div>
+        <p style="font-size:1rem">80% and 85% keep the same taxis: the adjusted probability moves in steps, so no forecast falls between those bars.</p>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway">A stricter bar keeps fewer taxis but does not make the promise honest.</div>
+  <div class="pageno">22</div>
+</section>
+
+<!-- 23 · Backup: outcome audit -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">Backup</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Backup · Xi’an at minute 8</div><h1 class="title">The selected probabilities need an outcome audit</h1></div>
+    <div class="row grow">
+      <div class="col" style="width:34%">
+        <div class="cols-2">
+          <div class="card"><h3>Selected at 80%</h3><div class="big num" style="font-size:2rem">3,198</div></div>
+          <div class="card"><h3>Mean promised</h3><div class="big num" style="font-size:2rem">92.51%</div></div>
+          <div class="card"><h3>Recorded success</h3><div class="big num" style="font-size:2rem">89.74%</div></div>
+          <div class="card"><h3>Long-trip coverage</h3><div class="big num no" style="font-size:2rem">47.05%</div></div>
+        </div>
+        <p style="font-size:1rem">Interval coverage for 5,309 long journeys at nominal 80%.</p>
+      </div>
+      <div class="fig grow"><img src="img/tail-and-reliability.png" alt="Xi'an minute 8: error by total duration and deadline reliability"></div>
+    </div>
+  </div>
+  <div class="takeaway">Point error, interval coverage, and event reliability answer different questions.</div>
+  <div class="pageno">23</div>
+</section>
+
+<!-- 24 · Backup: local adjustment -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">Backup</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Backup · Local experience</div><h1 class="title">Local adjustment improves coverage with tradeoffs</h1></div>
+    <p class="lede">2,000 earlier Xi’an labels, split into 1,200 fitting and 800 calibration journeys.</p>
+    <div class="card" style="padding:8px 10px">
+      <table>
+        <thead><tr><th>At minute 8</th><th class="r">All coverage</th><th class="r">Long coverage</th><th class="r">Width (min)</th><th class="r">Brier</th></tr></thead>
+        <tbody>
+          <tr class="focus"><td>Frozen source</td><td class="r">72.98%</td><td class="r">47.05%</td><td class="r">9.54</td><td class="r">.08445</td></tr>
+          <tr><td>Shift plus local calibration</td><td class="r">78.04%</td><td class="r">60.11%</td><td class="r">11.39</td><td class="r">.08702</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:1.08rem">The shifted model passed three of five predeclared quality criteria. Separately, refitting with weather raised aggregate minute-3 Brier in all four held-out cities in the exploratory ablation.</p>
+  </div>
+  <div class="takeaway">The source model remains the demo default.</div>
+  <div class="pageno">24</div>
+</section>
+
+<!-- 25 · Backup: follow-up -->
+<section class="slide">
+  <header class="topbar"><div class="topbar-inner"><span class="wordmark">Taxi Arrival Query Lab</span>
+    <ol class="chapters"><li class="on">Backup</li></ol></div></header>
+  <div class="body">
+    <div><div class="eyebrow">Backup · Follow-up experiments</div><h1 class="title">What the follow-up experiments found</h1></div>
+    <div class="cols-3">
+      <div class="card"><h3>Weather</h3><div class="big num">2 of 24</div><p>matched comparisons where weather improved deadline Brier.</p></div>
+      <div class="card"><h3>Long-trip coverage, minute 8</h3><div class="big num">47.05% → 64.46%</div><p>width-capped interval.</p></div>
+      <div class="card"><h3>Seven fitted deadlines</h3><div class="big num">0.12460 → 0.10296</div><p>mean Brier, against the raw CDF.</p></div>
+    </div>
+    <p style="font-size:1.08rem">The long-trip interval grew 9.1% on average. The Xi’an curve covers elapsed deadlines from 10 to 40 minutes and uses historical labels for calibration.</p>
+  </div>
+  <div class="takeaway">The research curve is opt-in. Present the fixed 13-minute replay first.</div>
+  <div class="pageno">25</div>
+</section>
+
+</body>
+</html>
