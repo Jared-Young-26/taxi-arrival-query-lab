@@ -304,15 +304,16 @@ def main(argv=None):
             ensure_pages(python, args.rebuild)
         step(5, total, "Baseline guard")
         guard_baseline(python, not args.skip_pages)
+        if args.static:
+            # Export before testing: tests/lab_static.test.cjs reads outputs/lab-site and the parity file.
+            say("\n[+] Static export")
+            static_export(python)
         if args.test:
             say("\n[+] Tests")
             run_tests(python)
         if args.retrain:
             say("\n[+] Opt-in retrain")
             retrain(python)
-        if args.static:
-            say("\n[+] Static export")
-            static_export(python)
         step(6, total, "Lab server")
         if args.no_serve:
             say("  Skipped (--no-serve). Start it later with the same command.")
